@@ -1,5 +1,5 @@
 // Rubik CFOP – service worker: chạy offline sau lần mở đầu tiên
-const VERSION = 'rubik-v11';
+const VERSION = 'rubik-v12';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
