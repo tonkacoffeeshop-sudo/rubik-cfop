@@ -153,6 +153,12 @@ html.kid .sheet{bottom:0;z-index:30}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1cqw)}}
 @media(min-width:900px){html.kid .gmap{max-width:700px}}
 @media(prefers-reduced-motion:reduce){.lv .me,.pad.cur{animation:none}}
+.kt-dad{color:var(--mute);display:grid;place-items:center;width:40px;height:40px;border-radius:12px}
+.kn-dad{display:none}
+.gate{max-width:420px;margin:40px auto;text-align:center;background:var(--card);border-radius:24px;padding:24px;box-shadow:0 3px 0 var(--line)}
+.gate svg{color:var(--mute)}
+.pin{font:700 28px/1 ui-monospace,monospace;letter-spacing:10px;text-align:center;width:7em;border:2px solid var(--line);border-radius:14px;padding:10px;margin:6px;background:var(--bg);color:var(--ink)}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 /* màn hình chính bé: 1 cột trên điện thoại */
 .khome{display:grid;gap:18px}
 .kn-brand{display:none}
@@ -169,6 +175,8 @@ html.kid .sheet{bottom:0;z-index:30}
  html.kid #kidNav a{flex-direction:row;justify-content:flex-start;gap:14px;font-size:18px;padding:10px 14px;min-height:54px}
  html.kid #kidTop{position:sticky;top:0;left:auto;right:auto;margin:0;height:64px;padding:0 32px;justify-content:flex-end;gap:20px}
  html.kid .kt-me{display:none}
+ html.kid .kt-dad{display:none}
+ html.kid .kn-dad{display:flex!important;margin-top:auto;font-size:14px!important;opacity:.7;min-height:44px!important}
  html.kid .kt-lv{flex:0 1 360px}
  html.kid main.band{padding:24px 32px 48px}
  html.kid .wrap{max-width:1180px}
@@ -393,7 +401,7 @@ const save=()=>{store.updatedAt=Date.now();localSave();schedulePush();};
 const SYNC={on:false,t:0,last:0,err:false};
 function syncLabel(){const el=document.getElementById('syncSt');if(!el)return;
   el.textContent=SYNC.on?(SYNC.err?'Chưa lưu được lên mạng – sẽ thử lại':'Tự động lưu lên mạng'+(SYNC.last?' · lần cuối '+new Date(SYNC.last).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')):'Đang lưu trên máy này';}
-function mergeRemote(v){if(!v||!v.profiles)return false;all.deleted=Object.assign({},v.deleted||{},all.deleted||{});let act=false,any=false;
+function mergeRemote(v){if(!v||!v.profiles)return false;if(v.pin&&!all.pin)all.pin=v.pin;all.deleted=Object.assign({},v.deleted||{},all.deleted||{});let act=false,any=false;
   for(const [k,p] of Object.entries(v.profiles)){if(all.deleted[k])continue;const l=all.profiles[k];if(!l||(p.updatedAt||0)>(l.updatedAt||0)){all.profiles[k]=Object.assign(blank('',false),p);any=true;if(k===all.active)act=true;}}
   for(const k of Object.keys(all.deleted))if(all.profiles[k]&&Object.keys(all.profiles).length>1){delete all.profiles[k];any=true;if(k===all.active){all.active=Object.keys(all.profiles)[0];act=true;}}
   store=all.profiles[all.active];if(any)localSave();return act||any&&!store;}
@@ -1095,8 +1103,8 @@ function updateKidChrome(){
   const curTab=KNAV.find(([k])=>h===k)?h:/^(be|cf)-|^on-tap$/.test(h)?'khoa-hoc':h==='thanh-tich'?'thanh-tich':'khoa-hoc';
   top.innerHTML=`<a href="#khoa-hoc" class="kt-me">${MASCOT('happy',40)}<b>${esc(store.name)}</b></a>
    <div class="kt-lv"><span class="chip">Cấp ${L.l}</span><div class="xpbar" title="${L.cur}/${L.need} XP"><i style="width:${L.cur/L.need*100}%"></i></div></div>
-   <span class="kt-st">${FLAME}<b>${streak()}</b></span>`;
-  nav.innerHTML=`<div class="kn-brand">${MASCOT('happy',44)}<b>Ben học Rubik</b></div>`+KNAV.map(([k,t,ic])=>`<a href="#${k}" class="${k===curTab?'on':''}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">${ICON[ic]}</svg><span>${t}</span></a>`).join('');
+   <span class="kt-st">${FLAME}<b>${streak()}</b></span><a href="#daddy" class="kt-dad" aria-label="Khu vực của Daddy">${LOCK}</a>`;
+  nav.innerHTML=`<div class="kn-brand">${MASCOT('happy',44)}<b>Ben học Rubik</b></div>`+KNAV.map(([k,t,ic])=>`<a href="#${k}" class="${k===curTab?'on':''}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">${ICON[ic]}</svg><span>${t}</span></a>`).join('')+`<a href="#daddy" class="kn-dad">${LOCK}<span>Daddy</span></a>`;
 }
 // ---- trang chủ của bé (bản đồ) ----
 function greet(){const g=logT(),cl=curLesson(),h=new Date().getHours();const hi=h<11?'Chào buổi sáng':h<18?'Chào buổi chiều':'Chào buổi tối';
@@ -1177,8 +1185,7 @@ function kidHome(){
   ${store.lblDone?goalBox():''}</div>
   <div class="kmain"><div class="gmap">${mapHTML(L)}</div>
   ${store.lblDone?`<details style="margin-top:24px"><summary class="tag" style="padding:12px 0;cursor:pointer">Ôn lại cách giải theo tầng (15 bài nhỏ)</summary><div class="gmap">${mapHTML('be')}</div></details>`:''}
-  <details style="margin-top:12px"><summary class="tag" style="padding:12px 0;cursor:pointer">Khoá học đầy đủ 19 bài (cho người lớn)</summary>${courseList()}</details>
-  <div style="margin-top:12px">${family()}</div></div></div>`;}
+  </div></div>`;}
 function trophyView(){const L=levelOf(store.xp||0),list=PATHS[store.lblDone?'cf':'be'].list,done=list.filter((l,i)=>lpassed(store.lblDone?'cf':'be',i+1)).length,got=BADGES.filter(b=>b[1](store)).length;
   return `<div class="lvcard">${MASCOT('wow',90)}<div><div class="tag">Cấp độ của ${esc(store.name)}</div><div class="lvbig">Cấp ${L.l}</div><div class="xpbar big"><i style="width:${L.cur/L.need*100}%"></i></div><div class="tag">${L.cur}/${L.need} XP để lên cấp ${L.l+1} · tổng ${store.xp||0} XP</div></div></div>
   <div class="kstats"><div><b>${streak()}</b>ngày liên tiếp</div><div><b>${done}/${list.length}</b>bài nhỏ</div><div><b>${got}/${BADGES.length}</b>huy hiệu</div></div>
@@ -1200,14 +1207,45 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'){const nx=$('[data-kn]')||$('[data-qnext]');if(nx){e.preventDefault();nx.click();}}
 });
 
+// ---- khu vực của Daddy (có mã khoá) ----
+let daddyUntil=0;
+const LOCK='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function daddyView(){
+  if(Date.now()<daddyUntil)return `<h2>Khu vực của Daddy</h2><p class="tag"><span id="syncSt"></span></p>
+    <div class="note"><label class="row"><input type="checkbox" id="freeMode" ${store.free?'checked':''}> Mở khoá tất cả bài (Ben học không cần theo thứ tự)</label></div>
+    <div class="note"><b>Khoá học đầy đủ 19 bài</b> (bản cho người lớn: Full PLL, Full OLL…) – <a href="#khoa-day-du">mở xem</a></div>
+    ${family().replace('<details class="note">','<details class="note" open>')}
+    <div class="note"><b>Mã khoá Daddy</b><div class="row" style="margin-top:8px"><button id="pinChange">Đổi mã</button><button id="daddyOut" class="pri">Khoá lại & về trang của Ben</button></div></div>`;
+  const has=!!all.pin;
+  return `<div class="gate">${LOCK.replace('width="20" height="20"','width="48" height="48"')}<h2>Khu vực của Daddy</h2>
+   <p class="mute">${has?'Nhập mã 4 số của Daddy để mở cài đặt.':'Lần đầu: Daddy đặt một mã 4 số để Ben không vào được phần cài đặt.'}</p>
+   <input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" class="pin">
+   ${has?'':'<input id="pinIn2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Nhập lại" class="pin">'}
+   <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="pinGo">${has?'Mở':'Đặt mã'}</button><a href="#khoa-hoc"><button>Quay lại</button></a></div>
+   <p class="tag" id="pinMsg"></p>${has?'<p class="tag"><a href="#" id="pinForgot">Quên mã?</a></p>':''}</div>`;}
+function daddyAfter(){const go=$('#pinGo');if(!go)return;const inp=$('#pinIn');inp.focus();
+  const msg=t=>{$('#pinMsg').textContent=t;const g=$('.gate');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');};
+  const ok=()=>{daddyUntil=Date.now()+10*60*1000;route();};
+  go.onclick=()=>{const v=inp.value.trim();if(!/^\d{4}$/.test(v))return msg('Mã gồm đúng 4 chữ số.');
+    if(!all.pin){if(v!==$('#pinIn2').value.trim())return msg('Hai lần nhập chưa giống nhau.');all.pin=v;localSave();schedulePush();ok();}
+    else if(v===all.pin)ok();else{inp.value='';msg('Sai mã rồi.');}};
+  [inp,$('#pinIn2')].forEach(i=>i&&i.addEventListener('keydown',e=>{if(e.key==='Enter')go.click();}));
+  const f=$('#pinForgot');if(f)f.onclick=e=>{e.preventDefault();const a=12+(Math.random()*80|0),b=6+(Math.random()*4|0);
+    $('#pinMsg').innerHTML=`Để đặt lại mã, trả lời: <b>${a} × ${b} = ?</b> <input id="pinQ" inputmode="numeric" class="pin" style="width:6em"> <button id="pinQGo">Xác nhận</button>`;
+    $('#pinQGo').onclick=()=>{if(+$('#pinQ').value===a*b){delete all.pin;localSave();route();}else $('#pinQ').value='';};};}
+function daddyClick(b){
+  if(b.id==='daddyOut'){daddyUntil=0;location.hash='khoa-hoc';return true;}
+  if(b.id==='pinChange'){delete all.pin;localSave();daddyUntil=0;route();return true;}
+  return false;}
+
 // ---------- router ----------
 const tabs=$('#tabs');
 const drawTabs=()=>{tabs.innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('')+(Object.keys(all.profiles).length<2?'':`<label class="who"><span class="tag">Người học</span><select id="who" aria-label="Người học">${Object.entries(all.profiles).map(([k,p])=>`<option value="${k}" ${k===all.active?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`);};drawTabs();
 function switchTo(k){all.active=k;store=all.profiles[k];localSave();applyKid();drawTabs();route();}
 let cur='';
-function route(){const h=location.hash.slice(1);const lm=h.match(/^bai-(\d+)$/),km=h.match(/^(be|cf)-(\d+)$/);const kok=km&&PATHS[km[1]].list[km[2]-1];const k=(lm&&COURSE[lm[1]-1])||kok||h==='on-tap'||h==='thanh-tich'?'khoa-hoc':VIEWS[h]?h:'khoa-hoc';cur=lm||kok||h==='on-tap'||h==='thanh-tich'?h:k;
+function route(){const h=location.hash.slice(1);const lm=h.match(/^bai-(\d+)$/),km=h.match(/^(be|cf)-(\d+)$/);const kok=km&&PATHS[km[1]].list[km[2]-1];const k=(lm&&COURSE[lm[1]-1])||kok||h==='on-tap'||h==='thanh-tich'||h==='daddy'||h==='khoa-day-du'?'khoa-hoc':VIEWS[h]?h:'khoa-hoc';cur=lm||kok||h==='on-tap'||h==='thanh-tich'||h==='daddy'||h==='khoa-day-du'?h:k;
   for(const a of tabs.querySelectorAll('a'))a.classList.toggle('on',a.dataset.k===k);
-  $('#main').innerHTML=lm&&COURSE[lm[1]-1]?lessonView(+lm[1]):kok?kidLessonView(km[1],+km[2]):h==='on-tap'?reviewView():h==='thanh-tich'?trophyView():VIEWS[k][1]();kidAfter();updateKidChrome();qz=null;if(k==='luyen-tap')initPractice();if(k==='tro-choi')initGame();
+  $('#main').innerHTML=lm&&COURSE[lm[1]-1]?lessonView(+lm[1]):kok?kidLessonView(km[1],+km[2]):h==='on-tap'?reviewView():h==='thanh-tich'?trophyView():h==='daddy'?daddyView():h==='khoa-day-du'?(Date.now()<daddyUntil||!store.kid?courseList():daddyView()):VIEWS[k][1]();kidAfter();daddyAfter();updateKidChrome();qz=null;if(k==='luyen-tap')initPractice();if(k==='tro-choi')initGame();
   const on=tabs.querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});}
 window.addEventListener('hashchange',()=>{route();$('#tabs').scrollIntoView({behavior:'auto'});});
 // ---------- 3D renderer: smooth layer turns + direction arrows ----------
@@ -1313,7 +1351,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.con
 
 // ---------- global clicks ----------
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(quizClick(b)||kidClick(b))return;
+  if(quizClick(b)||kidClick(b)||daddyClick(b))return;
   if(b.dataset.play){const c=allCases.find(x=>x.id===b.dataset.play);openPlayer(c.alg,c.name,c.mode);}
   else if(b.dataset.alg){openPlayer(b.dataset.alg,b.dataset.alg,'full',b.dataset.from==='solved');}
   else if(b.dataset.learn){const id=b.dataset.learn;store.learned[id]=!store.learned[id];save();const on=store.learned[id];b.classList.toggle('got',on);b.setAttribute('aria-pressed',on);b.textContent=on?(id.startsWith('lbl')?'✓ Đã nắm':'✓ Đã thuộc'):(id.startsWith('lbl')?'Đánh dấu đã nắm':'Đánh dấu đã thuộc');}
