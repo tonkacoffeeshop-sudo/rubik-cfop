@@ -126,6 +126,35 @@ html.kid button.pri,html.kid .bigbtn{box-shadow:0 4px 0 #007a3c}
 .toast.out{opacity:0;transform:translateX(-50%) translateY(-10px)}
 .confetti{position:fixed;inset:0;z-index:39;pointer-events:none}
 html.kid .sheet{bottom:0;z-index:30}
+/* ---- bản đồ kiểu game ---- */
+.gmap{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.world{border-radius:28px;background:linear-gradient(180deg,var(--g1),var(--g2));overflow:hidden;box-shadow:0 6px 0 #0000001a;color:#1b2440}
+.world.dark{color:#fff}
+.whead{display:flex;align-items:center;gap:10px;padding:14px 18px;background:#ffffff59;backdrop-filter:blur(2px)}
+.world.dark .whead{background:#ffffff14}
+.whead b{font-family:'Baloo 2',sans-serif;font-size:22px;flex:1;line-height:1.1}
+.wtag{background:#1b2440;color:#fff;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.world.dark .wtag{background:#ffd500;color:#3b2a00}
+.wst{font-weight:800;color:#b07800;white-space:nowrap}.world.dark .wst{color:#ffd500}
+.wmap{position:relative}
+.road{position:absolute;inset:0;width:100%;height:100%}
+.spr{position:absolute;width:44px;height:44px;pointer-events:none}.spr svg{width:100%;height:100%}
+.lv{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:170px;z-index:1}
+.lvbtn{position:relative;width:78px;height:72px;border-radius:50%;display:grid;place-items:center;text-decoration:none;background:#cfd8e6;box-shadow:0 7px 0 #9aa7bb,inset 0 -6px 0 #0000001a;transition:transform .12s}
+.lvbtn:hover{transform:translateY(-2px)}.lvbtn:active{transform:translateY(4px);box-shadow:0 3px 0 #9aa7bb}
+.lvbtn .num{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:32px;color:#fff;text-shadow:0 2px 0 #0003}
+.lvbtn.ok{background:radial-gradient(circle at 35% 30%,#fff3a0,#ffd500 45%,#f0b400);box-shadow:0 7px 0 #c48a00,inset 0 -6px 0 #0000001a}
+.lvbtn.cur{background:radial-gradient(circle at 35% 30%,#7ff0a8,#00c25e 50%,#00a651);box-shadow:0 7px 0 #007a3c,0 0 0 8px #ffffff80;animation:pulse 1.6s ease-in-out infinite}
+.lvbtn.lock{background:#dfe5ee;box-shadow:0 7px 0 #b5bfcd}.lvbtn .lk{font-size:26px;opacity:.75}
+.lvbtn.boss{width:96px;height:88px;border-radius:30px}
+.lvbtn.boss.lock{background:#c9cfda}
+.lstars{display:flex;gap:2px;margin-top:10px;font-size:18px;line-height:1}.lstars i{font-style:normal;color:#ffffff99;text-shadow:0 1px 0 #0002}.lstars i.on{color:#ffc400;text-shadow:0 1px 0 #a06c00}
+.lvname{margin-top:4px;background:#ffffffd9;color:#1b2440;border-radius:12px;padding:2px 10px;font-weight:800;font-size:14px;text-align:center;line-height:1.25;max-width:170px;box-shadow:0 2px 0 #0000001a}
+.lv .bub{position:absolute;top:-44px;background:#fff;color:#00a651;border-radius:12px;padding:0 10px;font-weight:800;font-family:'Baloo 2',sans-serif;font-size:16px;white-space:nowrap;box-shadow:0 3px 0 #0002}
+.lv .me{position:absolute;left:-14px;top:-8px;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(min-width:900px){html.kid .gmap{max-width:680px}html.kid .lvbtn{width:88px;height:82px}html.kid .lvbtn.boss{width:104px;height:96px}html.kid .lvname{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.lv .me,.lvbtn.cur{animation:none}}
 /* màn hình chính bé: 1 cột trên điện thoại */
 .khome{display:grid;gap:18px}
 .kn-brand{display:none}
@@ -1076,12 +1105,50 @@ function greet(){const g=logT(),cl=curLesson(),h=new Date().getHours();const hi=
   if(g.cel)return `Xuất sắc ${esc(store.name)}! Con xong hết việc hôm nay rồi. Muốn chơi thêm một ván Đoán động tác không?`;
   if(streak()>=2)return `${hi} ${esc(store.name)}! Con đã học ${streak()} ngày liên tiếp – giữ chuỗi nhé!`;
   return `${hi} ${esc(store.name)}! Hôm nay mình học tiếp${cl?` bài <b>${esc(PATHS[cl[0]].list[cl[1]-1].t)}</b>`:''} nhé!`;}
-function mapHTML(L){const list=PATHS[L].list;let ph='',i0=0;
-  return list.map((l,i)=>{const n=i+1,p=lpassed(L,n),u=lunlocked(L,n),cur=u&&!p;
-    let head='';if(l.ph&&l.ph!==ph){ph=l.ph;i0=i;head=`<div class="banner">${esc(l.ph)}</div>`;}
-    const off=Math.round(Math.sin((i-i0)*1.1)*28);
-    return head+`<div class="mrow" style="--off:${off}%"><a class="mnode ${p?'ok':cur?'cur':'lock'}" href="#${L}-${n}" aria-label="Bài ${n}: ${esc(l.t)}">
-      ${cur?'<span class="bub">Học tiếp!</span>':''}<span class="mc">${p?'★':u?n:'🔒'}</span></a><span class="ml">${esc(l.t)}</span></div>`;}).join('');}
+// ---- bản đồ kiểu game: mỗi chặng là một "thế giới" ----
+const WORLDS=[
+ {bg:['#bff0c9','#7fdc98'],road:'#f6e7b8',deco:['tree','tree','bush','cloud']},
+ {bg:['#c6e7ff','#86c8ff'],road:'#ffffff',deco:['cloud','cloud','bird','hill']},
+ {bg:['#fff2b3','#ffd84d'],road:'#fff8dc',deco:['sun','cactus','hill','star']},
+ {bg:['#c8f2ec','#6fd3c4'],road:'#f3fff9',deco:['tree','bush','flower','tree']},
+ {bg:['#e5d9ff','#b49cff'],road:'#f7f2ff',deco:['star','moon','cloud','star']},
+ {bg:['#ffe0c7','#ffab70'],road:'#fff3e8',deco:['hill','cactus','sun','bird']},
+ {bg:['#243066','#121a3f'],road:'#3b4a8f',deco:['star','star','moon','flag'],dark:true},
+];
+const SPR={
+ tree:'<svg viewBox="0 0 40 50"><rect x="17" y="34" width="6" height="14" rx="2" fill="#8a5a2b"/><path d="M20 2 36 30H4z" fill="#1f9d55"/><path d="M20 12 34 38H6z" fill="#23b363"/></svg>',
+ bush:'<svg viewBox="0 0 50 30"><circle cx="14" cy="18" r="11" fill="#2bb673"/><circle cx="28" cy="13" r="12" fill="#36c47f"/><circle cx="38" cy="20" r="9" fill="#2bb673"/></svg>',
+ cloud:'<svg viewBox="0 0 60 30"><path d="M14 26a10 10 0 0 1 2-19 13 13 0 0 1 24-2 10 10 0 0 1 8 21z" fill="#fff" opacity=".9"/></svg>',
+ bird:'<svg viewBox="0 0 40 20"><path d="M2 12q9-10 18 0q9-10 18 0" stroke="#33475b" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+ hill:'<svg viewBox="0 0 70 34"><path d="M0 34 22 6l14 16 10-10 24 22z" fill="#00000022"/><path d="M22 6l6 7-6 2-4-3z" fill="#fff8"/></svg>',
+ sun:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#ffb300"/><g stroke="#ffb300" stroke-width="3" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3 3M29 29l3 3M8 32l3-3M29 11l3-3"/></g></svg>',
+ cactus:'<svg viewBox="0 0 30 44"><path d="M12 42V8a3 3 0 0 1 6 0v34z" fill="#2e9b5b"/><path d="M12 24H7a3 3 0 0 1-3-3v-7a2.5 2.5 0 0 1 5 0v5h3zM18 20h4v-6a2.5 2.5 0 0 1 5 0v7a3 3 0 0 1-3 3h-6z" fill="#2e9b5b"/></svg>',
+ star:'<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#ffe066"/></svg>',
+ moon:'<svg viewBox="0 0 30 30"><path d="M20 3a12 12 0 1 0 7 21A10 10 0 0 1 20 3z" fill="#fff3b0"/></svg>',
+ flower:'<svg viewBox="0 0 30 40"><path d="M15 20v18" stroke="#2bb673" stroke-width="3"/><g fill="#ff6fa3"><circle cx="15" cy="9" r="5"/><circle cx="9" cy="15" r="5"/><circle cx="21" cy="15" r="5"/><circle cx="15" cy="20" r="5"/></g><circle cx="15" cy="15" r="4" fill="#ffd500"/></svg>',
+ flag:'<svg viewBox="0 0 30 44"><path d="M6 42V4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7 5h18l-5 7 5 7H7z" fill="#ff4d6d"/></svg>'};
+const CROWN='<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 18 4.5 7l5 5L12 4l2.5 8 5-5L21 18z" fill="#ffd500" stroke="#7a5200" stroke-width="1.5" stroke-linejoin="round"/><rect x="3" y="18.5" width="18" height="3" rx="1" fill="#ffb300"/></svg>';
+function lstars(pk,n){const l=PATHS[pk].list[n-1];if(lpassed(pk,n))return 3;const x=((store[PATHS[pk].key])||{})[n]||{fs:{},d:0};
+  const parts=[];if(l.follow)parts.push(l.follow.every((_,k)=>x.fs&&x.fs[k]));if(l.drill)parts.push(x.d>=3);if(l.quiz)parts.push((x.q||0)>=80);
+  if(!parts.length)return 0;return Math.min(2,Math.floor(3*parts.filter(Boolean).length/parts.length));}
+const starRow=k=>`<span class="lstars">${[0,1,2].map(i=>`<i class="${i<k?'on':''}">★</i>`).join('')}</span>`;
+function mapHTML(L){const list=PATHS[L].list;const groups=[];
+  list.forEach((l,i)=>{const ph=l.ph||PATHS[L].name;if(!groups.length||groups.at(-1).ph!==ph)groups.push({ph,items:[]});groups.at(-1).items.push(i+1);});
+  return groups.map((g,gi)=>{const W=WORLDS[gi%WORLDS.length],step=150,top=118,H=top+step*(g.items.length-1)+110;
+    const pts=g.items.map((n,j)=>({n,x:50+30*Math.sin(j*1.25+gi),y:top+j*step}));
+    let d=`M${pts[0].x} ${pts[0].y-60}`;let prev={x:pts[0].x,y:pts[0].y-60};for(const p of pts){const my=(prev.y+p.y)/2;d+=` C${prev.x} ${my},${p.x} ${my},${p.x} ${p.y}`;prev=p;}d+=` C${prev.x} ${prev.y+50},${prev.x} ${prev.y+50},${prev.x} ${H}`;
+    const got=g.items.reduce((s,n)=>s+lstars(L,n),0),max=g.items.length*3;
+    const deco=pts.map((p,j)=>{const s=W.deco[(j+gi)%W.deco.length];const left=p.x>50?8+((j*13)%14):74+((j*7)%14);return `<span class="spr" style="left:${left}%;top:${p.y-20+((j%2)*30)}px">${SPR[s]}</span>`;}).join('');
+    const nodes=pts.map(({n,x,y},j)=>{const l=list[n-1],p=lpassed(L,n),u=lunlocked(L,n),cur=u&&!p,boss=!!(l.ao||l.solves||l.timer)||j===pts.length-1&&g.items.length>2;
+      return `<div class="lv" style="left:${x}%;top:${y}px">
+        ${cur?`<span class="me">${MASCOT('happy',50)}</span><span class="bub">Học tiếp!</span>`:''}
+        <a class="lvbtn ${p?'ok':cur?'cur':'lock'}${boss?' boss':''}" href="#${L}-${n}" aria-label="Màn ${n}: ${esc(l.t)}">${!u?'<span class="lk">🔒</span>':boss&&!p?CROWN:`<span class="num">${n}</span>`}</a>
+        ${u?starRow(lstars(L,n)):''}<span class="lvname">${esc(l.t)}</span></div>`;}).join('');
+    return `<section class="world${W.dark?' dark':''}" style="--g1:${W.bg[0]};--g2:${W.bg[1]}">
+      <div class="whead"><span class="wtag">Thế giới ${gi+1}</span><b>${esc(g.ph)}</b><span class="wst">★ ${got}/${max}</span></div>
+      <div class="wmap" style="height:${H}px">${deco}
+        <svg class="road" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" stroke="#0002" stroke-width="34" fill="none" vector-effect="non-scaling-stroke" transform="translate(0 4)"/><path d="${d}" stroke="${W.road}" stroke-width="30" fill="none" vector-effect="non-scaling-stroke" stroke-linecap="round"/><path d="${d}" stroke="#ffffffaa" stroke-width="3" stroke-dasharray="10 12" fill="none" vector-effect="non-scaling-stroke"/></svg>
+        ${nodes}</div></section>`;}).join('');}
 function kidHome(){
   const L=store.lblDone?'cf':'be',cl=curLesson();
   return `<div class="khome"><div class="kside"><div class="hello">${MASCOT('happy',84)}<div class="say-b">${greet()}</div></div>
@@ -1089,8 +1156,8 @@ function kidHome(){
   ${!store.lblDone?`<div class="kidbox"><div><b>Con đã tự giải được khối Rubik theo từng tầng chưa?</b><br>Nếu rồi, con sẽ chuyển sang lộ trình <b>Lên CFOP</b> để giải nhanh hơn.</div><div class="row" style="margin-top:10px"><button class="pri" id="lblYes">Rồi, con giải được rồi!</button></div></div>`:''}
   ${todayPlan()}
   ${store.lblDone?goalBox():''}</div>
-  <div class="kmain"><h2 style="margin-top:6px">${PATHS[L].name}</h2><div class="map">${mapHTML(L)}</div>
-  ${store.lblDone?`<details style="margin-top:24px"><summary class="tag" style="padding:12px 0;cursor:pointer">Ôn lại cách giải theo tầng (15 bài nhỏ)</summary><div class="map">${mapHTML('be')}</div></details>`:''}
+  <div class="kmain"><div class="gmap">${mapHTML(L)}</div>
+  ${store.lblDone?`<details style="margin-top:24px"><summary class="tag" style="padding:12px 0;cursor:pointer">Ôn lại cách giải theo tầng (15 bài nhỏ)</summary><div class="gmap">${mapHTML('be')}</div></details>`:''}
   <details style="margin-top:12px"><summary class="tag" style="padding:12px 0;cursor:pointer">Khoá học đầy đủ 19 bài (cho người lớn)</summary>${courseList()}</details>
   <div style="margin-top:12px">${family()}</div></div></div>`;}
 function trophyView(){const L=levelOf(store.xp||0),list=PATHS[store.lblDone?'cf':'be'].list,done=list.filter((l,i)=>lpassed(store.lblDone?'cf':'be',i+1)).length,got=BADGES.filter(b=>b[1](store)).length;
