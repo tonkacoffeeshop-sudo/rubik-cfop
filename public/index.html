@@ -79,6 +79,10 @@ button.big{font-size:20px;min-height:56px;padding:0 24px}
 .kidbox .say{margin-top:10px;display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:15px}
 .goal svg{width:100%;max-width:220px;height:auto;display:block;margin:0 auto}
 .timer.small{font-size:56px;padding:18px 0;max-width:420px}
+.goalbox{background:var(--ink);color:var(--bg);border-radius:20px;padding:16px;margin:14px 0;max-width:640px}.goalbox .tag{color:inherit;opacity:.75}
+.ladder{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px;text-align:center;font-size:13px;font-weight:700}
+.ladder i{display:block;height:10px;border-radius:5px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin-bottom:4px}
+.ladder .on i{background:#ffd500}.ladder .nx i{background:var(--acc)}
 html.kid body{font-size:18px}
 html.kid button,html.kid select{min-height:52px;font-size:18px;border-radius:16px}
 html.kid .opt{font-size:20px;padding:14px 16px}
@@ -660,10 +664,15 @@ Object.assign(DRILL,{
  f2lD:{pool:f2lPool([10,11,12,13]),k:1,ok:slotOff},
  f2l4:{gen:()=>{const p=[];for(let i=0;i<2;i++){p.push(rp(['','y','y2',"y'"]));p.push(rU());p.push(inv(rp(sets.f2l).alg));}return p.filter(Boolean).join(' ');},ok:s=>off(s,h=>h[1]<1&&isCorner(h))},
 });
+const LEFT=[bc('Chèn trái thẳng',"L' U' L",'iso','f2l'),bc('Chèn trước (tay trái)',"F U F'",'iso','f2l'),bc('Trái cơ bản A',"U' L' U L",'iso','f2l'),bc('Trái cơ bản B',"U F U' F'",'iso','f2l')];
+DRILL.f2lL={pool:LEFT.map(c=>inv(c.alg)),k:1,ok:s=>off(s,h=>h[0]===-1&&h[2]===1&&h[1]<1)};
+const JA=bc('Ja perm',withAUF("L' U' L F L' U' L U L F' L2 U L"),'top','full'),JB=bc('Jb perm',withAUF("R U R' F' R U R' U' R' F R2 U' R'"),'top','full');
+const AA=bc('Aa perm',withAUF(HL),'top','full'),AB=bc('Ab perm',withAUF("R2 B2 R F R' B2 R F' R"),'top','full');
+DRILL.pllJA={pool:[JA.alg,JB.alg,AA.alg,AB.alg,P.T.alg,P.Y.alg],k:1,ok:DRILL.llc.ok};
 // phần đã giải cần giữ (để vẽ hình "khi xong khối trông thế này")
 const KEEP={cross:st=>st.home[1]===-1&&!isCorner(st.home),corners:st=>st.home[1]===-1,middle:st=>st.home[1]<1,f2l:st=>st.home[1]<1,all:()=>true};
-const DKEEP={cross:'cross',corners:'corners',middle:'middle',ycross:'all',ycL:'all',yface:'all',oll4:'all',oll7:'all',llc:'all',pllT:'all',pllTY:'all',lle:'all',pllE:'all',f2lA:'f2l',f2lB:'f2l',f2lC:'f2l',f2lD:'f2l',f2l4:'f2l'};
-const DGOAL={cross:'dấu cộng trắng',corners:'tầng trắng',middle:'2 tầng dưới',ycross:'dấu cộng vàng',ycL:'dấu cộng vàng',yface:'mặt vàng',oll4:'mặt vàng',oll7:'mặt vàng',llc:'4 góc vàng',pllT:'4 góc vàng',pllTY:'4 góc vàng',lle:'cả khối',pllE:'cả khối',f2lA:'2 tầng dưới',f2lB:'2 tầng dưới',f2lC:'2 tầng dưới',f2lD:'2 tầng dưới',f2l4:'2 tầng dưới'};
+const DKEEP={f2lL:'f2l',pllJA:'all',cross:'cross',corners:'corners',middle:'middle',ycross:'all',ycL:'all',yface:'all',oll4:'all',oll7:'all',llc:'all',pllT:'all',pllTY:'all',lle:'all',pllE:'all',f2lA:'f2l',f2lB:'f2l',f2lC:'f2l',f2lD:'f2l',f2l4:'f2l'};
+const DGOAL={f2lL:'2 tầng dưới',pllJA:'4 góc vàng',cross:'dấu cộng trắng',corners:'tầng trắng',middle:'2 tầng dưới',ycross:'dấu cộng vàng',ycL:'dấu cộng vàng',yface:'mặt vàng',oll4:'mặt vàng',oll7:'mặt vàng',llc:'4 góc vàng',pllT:'4 góc vàng',pllTY:'4 góc vàng',lle:'cả khối',pllE:'cả khối',f2lA:'2 tầng dưới',f2lB:'2 tầng dưới',f2lC:'2 tầng dưới',f2lD:'2 tầng dưới',f2l4:'2 tầng dưới'};
 function goalPic(d){const k=KEEP[DKEEP[d]];if(DKEEP[d]==='cross')return iso(apply(solved(),'x2'),k)+'<p class="tag" style="text-align:center">Hình lật ngược để thấy mặt trắng</p>';
   if(DKEEP[d]==='all')return top(solved(),'full');return iso(solved(),k);}
 // ---- lộ trình "Lên CFOP" cho bé đã giải được theo tầng ----
@@ -711,19 +720,39 @@ const KC=[
  {ph:'F2L – ghép cặp',t:'Viên bị kẹt trong khe',say:'Nếu góc hoặc cạnh đã nằm <b>trong khe</b> nhưng sai: đưa nó lên tầng trên trước (làm 1 lần R U R\' hoặc tương tự), rồi ghép như bình thường.',tip:'Viên kẹt trong khe: "kéo lên trước, ghép sau".',
   pic:()=>cards([10,11,12,13].map(i=>sets.f2l[i])),follow:[['Góc trong khe',sets.f2l[11].alg],['Cạnh trong khe',sets.f2l[12].alg]],drill:'f2lD',solve:'đưa cặp vào khe trước-phải',quiz:QQ([10,11,12,13].map(i=>sets.f2l[i]),4,'alg')},
  {ph:'F2L – ghép cặp',t:'Đủ 4 khe',say:'Làm cả 4 khe: <b>xoay cả khối (y)</b> để đưa khe cần làm ra phía trước-phải, rồi ghép và chèn. Bài tráo hôm nay làm rối 2 khe.',tip:'Chọn cặp dễ nhất để làm trước.',drill:'f2l4',solve:'hoàn thành 2 tầng dưới bằng ghép cặp',quiz:QQ(sets.f2l,5,'alg')},
- {ph:'F2L – ghép cặp',t:'Giải CFOP trọn vẹn!',say:'Dấu cộng ở đáy → F2L → tầng cuối 4 bước. Đây chính là <b>CFOP</b> – cách các cao thủ giải! Bấm giờ <b>5 lượt</b> để hoàn thành.',tip:'Tiếp theo: học Full PLL ở khoá học đầy đủ (bài 13–15).',solves:5},
+ {ph:'F2L – ghép cặp',t:'Giải CFOP trọn vẹn!',say:'Dấu cộng ở đáy → F2L → tầng cuối 4 bước. Đây chính là <b>CFOP</b> – cách các cao thủ giải! Bấm giờ <b>5 lượt</b> để hoàn thành.',tip:'Tiếp theo: làm F2L mượt hơn và đi tới mục tiêu sub 30.',solves:5},
+ {ph:'F2L mượt hơn',t:'Khe bên trái',say:'Khe <b>trước-trái</b> làm bằng <b>tay trái</b>, như soi gương: <b>L\' U\' L</b> và <b>F U F\'</b>. Như vậy con không phải xoay cả khối mỗi lần – nhanh hơn nhiều!',
+  tip:'Khi cặp nằm gần khe trái, dùng tay trái. Gần khe phải, dùng tay phải.',pic:()=>cards(LEFT),follow:[['Chèn trái thẳng',"L' U' L"],['Trái cơ bản A',"U' L' U L"]],drill:'f2lL',solve:'chèn cặp vào khe trước-trái bằng tay trái',quiz:QQ(LEFT,4,'alg')},
+ {ph:'F2L mượt hơn',t:'Ít xoay khối',say:'Mỗi lần xoay cả khối (y) mất gần 1 giây. Hãy chọn cặp nằm <b>gần khe phía trước</b> để làm trước, dùng tay trái hoặc tay phải. Giải <b>5 lượt</b> và đếm xem con xoay khối bao nhiêu lần – cố giảm xuống dưới 4 lần.',
+  tip:'Khe phía sau: đưa cặp về phía trước bằng U, rồi mới xoay khối nếu thật cần.',solves:5},
+ {ph:'F2L mượt hơn',t:'Nhìn trước (lookahead)',say:'Bí quyết của người giải nhanh: <b>vừa xoay vừa tìm cặp tiếp theo</b>. Tập giải <b>thật chậm, không dừng tay</b> – chậm đến mức con kịp nhìn. Lạ là lúc thả tay ra bấm giờ thường, con sẽ nhanh hơn!',
+  tip:'Giải chậm 5 lượt, không được dừng quá 1 giây giữa các cặp. Dừng là làm lại lượt đó.',solves:5},
+ {ph:'PLL nhanh',t:'J perm',say:'<b>J perm</b> đổi 2 góc kề và 2 cạnh – nhận ra bằng một <b>khối 1×3 hoàn chỉnh</b> ở một mặt bên. Có Ja (làm bằng tay trái) và Jb (tay phải). Dùng J perm, nhiều lần con sẽ xong tầng cuối chỉ trong 1 công thức!',
+  tip:'Jb rất giống T perm ở đoạn giữa. Đặt khối 1×3 ở bên trái cho Jb.',pic:()=>cards([JA,JB]),follow:[['Ja',JA.alg],['Jb',JB.alg]],quiz:QQ([JA,JB],4,'name',[JA,JB,P.T,P.Y])},
+ {ph:'PLL nhanh',t:'A perm',say:'Con đã biết <b>Aa perm</b> rồi – chính là công thức đèn pha cũ <b>R\' F R\' B2 R F\' R\' B2 R2</b>! <b>Ab</b> là chạy ngược lại. Chọn đúng Aa hoặc Ab thì chỉ cần làm 1 lần thay vì 2.',
+  tip:'Nhìn hướng 3 góc cần xoay vòng: theo kim đồng hồ hay ngược lại.',pic:()=>cards([AA,AB]),follow:[['Ab',AB.alg]],drill:'pllJA',solve:'đặt đúng 4 góc vàng bằng 1 công thức (T, Y, J hoặc A)',quiz:QQ([AA,AB,JA,JB,P.T,P.Y],6,'name')},
+ {ph:'Về đích sub 30',t:'Mốc 1 phút',say:'Mục tiêu: <b>trung bình 5 lượt (ao5) dưới 1 phút</b>. Ở mốc này, quan trọng nhất: <b>thuộc hết công thức tầng cuối không cần nhìn</b> và làm dấu cộng ở đáy.',
+  tip:'Mỗi ngày dùng mục Ôn tập 2 lần. Công thức nào hay quên thì làm 20 lần liền.',ao:60000},
+ {ph:'Về đích sub 30',t:'Mốc 45 giây',say:'Mục tiêu: <b>ao5 dưới 45 giây</b>. Tập trung vào <b>F2L</b>: không làm góc rồi cạnh riêng nữa, luôn ghép cặp. Dấu cộng trong <b>8 bước</b>.',
+  tip:'Mỗi ngày giải 5 lượt chỉ đến hết F2L để luyện riêng phần này.',ao:45000},
+ {ph:'Về đích sub 30',t:'Mốc 40 giây',say:'Mục tiêu: <b>ao5 dưới 40 giây</b>. Luyện <b>ngón tay</b>: các công thức tầng cuối phải chạy một mạch, không đổi tay cầm. Và <b>xoay U trước khi làm công thức</b> cho đúng hướng ngay lần đầu.',
+  tip:'Làm lại bài Ngón tay nhanh: thử R U R\' U\' 6 lần dưới 8 giây.',ao:40000},
+ {ph:'Về đích sub 30',t:'Mốc 35 giây',say:'Mục tiêu: <b>ao5 dưới 35 giây</b>. Bây giờ là lúc <b>nhìn trước</b>: lúc chèn cặp F2L, mắt đã tìm cặp kế tiếp. Trong 15 giây quan sát, thử nghĩ cả dấu cộng <b>và</b> cặp F2L đầu tiên.',
+  tip:'Giải chậm có chủ đích 5 lượt mỗi ngày trước khi bấm giờ thật.',ao:35000},
+ {ph:'Về đích sub 30',t:'Sub 30!',say:'Mục tiêu cuối: <b>ao5 dưới 30 giây</b>. Ở mức này, con cần đều tay: dấu cộng khoảng 3–4 giây, F2L khoảng 15–18 giây, tầng cuối khoảng 8–10 giây. Kiên trì mỗi ngày – con sẽ làm được!',
+  tip:'Khi đạt sub 30, học tiếp Full PLL (khoá đầy đủ bài 13–15) để tiến lên sub 25.',ao:30000},
 ];
 // ---- tiến độ chung cho 2 lộ trình ----
 const PATHS={be:{list:KL,key:'kl',name:'Cách tầng'},cf:{list:KC,key:'kc',name:'Lên CFOP'}};
 const lp=(pk,n)=>{const k=PATHS[pk].key;store[k]=store[k]||{};return store[k][n]=store[k][n]||{fs:{},d:0};};
 function lpassed(pk,n,p=store){const l=PATHS[pk].list[n-1],x=((p[PATHS[pk].key])||{})[n]||{fs:{},d:0};
   return (!l.follow||l.follow.every((_,k)=>x.fs&&x.fs[k]))&&(!l.drill||x.d>=3)&&(!l.game||((p.game||{})[l.game[0]]||0)>=l.game[1])&&(!l.timer||p.times.length>0)
-    &&(!l.quiz||(x.q||0)>=80)&&(!l.sexy||(p.sexyBest||1e9)<=l.sexy)&&(!l.solves||((p.nSolves||0)-(x.t0??1e9))>=l.solves);}
+    &&(!l.quiz||(x.q||0)>=80)&&(!l.sexy||(p.sexyBest||1e9)<=l.sexy)&&(!l.ao||(p.bestAo5||1e9)<=l.ao)&&(!l.solves||((p.nSolves||0)-(x.t0??1e9))>=l.solves);}
 const klPassed=(n,p)=>lpassed('be',n,p);
 const lunlocked=(pk,n)=>n===1||store.free||lpassed(pk,n-1);
 const BADGES=[['Bước đầu tiên',p=>lpassed('be',1,p)],['Thợ dấu cộng',p=>lpassed('be',6,p)],['Bậc thầy tầng 1',p=>lpassed('be',8,p)],['Giải được Rubik!',p=>p.lblDone||lpassed('be',15,p)],
  ['Xoay mọi mặt',p=>lpassed('cf',2,p)],['Dấu cộng ở đáy',p=>lpassed('cf',5,p)],['Ngón tay thần tốc',p=>(p.sexyBest||1e9)<=12000],['Mặt vàng 1 lần',p=>lpassed('cf',11,p)],['Tầng cuối 4 bước',p=>lpassed('cf',15,p)],['Thợ ghép cặp',p=>lpassed('cf',20,p)],['Cao thủ CFOP',p=>lpassed('cf',21,p)],
- ['Thần đoán động tác',p=>Math.max(0,...Object.values(p.game||{}))>=15],['Chăm chỉ 3 ngày',p=>(p.maxStreak||0)>=3],['Chăm chỉ 7 ngày',p=>(p.maxStreak||0)>=7],['Chăm chỉ 30 ngày',p=>(p.maxStreak||0)>=30],
+ ['ao5 dưới 1 phút',p=>(p.bestAo5||1e9)<=60000],['ao5 dưới 45 giây',p=>(p.bestAo5||1e9)<=45000],['Sub 30!',p=>(p.bestAo5||1e9)<=30000],['Thần đoán động tác',p=>Math.max(0,...Object.values(p.game||{}))>=15],['Chăm chỉ 3 ngày',p=>(p.maxStreak||0)>=3],['Chăm chỉ 7 ngày',p=>(p.maxStreak||0)>=7],['Chăm chỉ 30 ngày',p=>(p.maxStreak||0)>=30],
  ['Dưới 2 phút',p=>p.times.some(x=>x.t<120000)],['Dưới 1 phút',p=>p.times.some(x=>x.t<60000)],['Dưới 40 giây',p=>p.times.some(x=>x.t<40000)]];
 const medal=on=>`<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="${on?'#ffd500':'var(--line)'}" stroke="${on?'#f5a400':'var(--gray)'}" stroke-width="4"/><path d="M30 14l4.7 9.6 10.6 1.5-7.7 7.5 1.8 10.5L30 38.1l-9.4 5 1.8-10.5-7.7-7.5 10.6-1.5z" fill="${on?'#fff':'var(--bg)'}"/></svg>`;
 const dots=(k,n)=>`<div class="dots">${Array.from({length:n},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}<span class="tag">${Math.min(k,n)}/${n} lần</span></div>`;
@@ -749,6 +778,11 @@ function dayChart(){
    <text x="${X(days.length-1)}" y="${Y(v.at(-1))-10}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="end">${v.at(-1).toFixed(1)}s</text></svg>
    <p class="tag">Thời gian trung bình mỗi ngày (bỏ lượt nhanh nhất và chậm nhất) – đường càng đi xuống là con càng nhanh.</p>`;
 }
+const MS=[120000,90000,60000,45000,40000,35000,30000];
+function goalBox(){const b=store.bestAo5,c=aoN(5),nx=MS.find(m=>!(b<=m));
+  return `<div class="goalbox"><div class="row" style="justify-content:space-between;align-items:baseline"><h3>Mục tiêu: sub 30 giây</h3><span class="tag">ao5 tốt nhất <b>${fmtT(b??null)}</b></span></div>
+  <div class="ladder">${MS.map(m=>`<div class="${b<=m?'on':m===nx?'nx':''}"><i></i><span>${m>=60000?(m/60000)+'′'+(m%60000?(m%60000/1000):''):m/1000+'″'}</span></div>`).join('')}</div>
+  <p class="tag" style="margin:8px 0 0">${b==null?'Bấm giờ 5 lượt để có ao5 đầu tiên.':nx?`Mốc tiếp theo: ao5 dưới ${nx>=60000?fmtT(nx).replace('.00','')+' giây':nx/1000+' giây'}. ao5 hiện tại: ${fmtT(c)}.`:'Con đã đạt sub 30! Tuyệt vời!'}</p></div>`;}
 function todayPlan(){
   const g=logT(),cl=curLesson(),n=solvesToday(),need=5;
   const items=[['Khởi động: 1 ván Đoán động tác','2 phút',g.game,'#tro-choi','Chơi'],
@@ -769,6 +803,7 @@ function kidHome(){
     return head+`<a class="node ${p?'ok':u?'now':'lock'}" href="#${L}-${n}"><span class="ln">${p?'★':u?n:'🔒'}</span><span><b>${esc(l.t)}</b>${u&&!p?'<br><span class="tag">Học bài này</span>':''}</span></a>`;}).join('');
   return family()+`<h2 style="margin-top:28px">Hành trình của ${esc(store.name)}</h2>
   ${!store.lblDone?`<div class="kidbox"><div><b>Con đã tự giải được khối Rubik theo từng tầng chưa?</b><br>Nếu rồi, con sẽ chuyển sang lộ trình <b>Lên CFOP</b> để giải nhanh hơn.</div><div class="row" style="margin-top:10px"><button class="pri" id="lblYes">Rồi, con giải được rồi!</button></div></div>`:''}
+  ${store.lblDone?goalBox():''}
   ${todayPlan()}
   <div class="kstats"><div><b>${streak()}</b>ngày liên tiếp</div><div><b>${done}/${list.length}</b>bài nhỏ</div><div><b>${got}/${BADGES.length}</b>huy hiệu</div></div>
   <h2 style="margin-top:24px">Con tiến bộ thế nào?</h2>${dayChart()}
@@ -792,6 +827,7 @@ function kidLessonView(pk,n){const list=PATHS[pk].list,l=list[n-1];
   ${l.game?H('Thử thách')+`<p>Chơi Đoán động tác mức <b>${GL[l.game[0]].n}</b>, được ít nhất <b>${l.game[1]} điểm</b>. Kỷ lục: <b>${g[l.game[0]]||0}</b>.</p><a href="#tro-choi"><button>Chơi ngay</button></a>`:''}
   ${l.timer?H('Thử thách')+`<p>Giải trọn khối và bấm giờ ít nhất 1 lần. ${store.times.length?'<b>Đã có ✓</b>':''}</p><a href="#luyen-tap"><button>Mở bấm giờ</button></a>`:''}
   ${l.solves?H('Bấm giờ')+`<p>Giải trọn và bấm giờ <b>${l.solves} lượt</b> từ khi mở bài này: <b>${Math.min((store.nSolves||0)-p.t0,l.solves)}/${l.solves}</b>.</p><a href="#luyen-tap"><button>Mở bấm giờ</button></a>`:''}
+  ${l.ao?H('Mục tiêu')+`<p>Trung bình 5 lượt liên tiếp (ao5) dưới <b>${l.ao/1000} giây</b>. ao5 tốt nhất của con: <b>${fmtT(store.bestAo5??null)}</b> · ao5 hiện tại: <b>${fmtT(aoN(5))}</b></p><a href="#luyen-tap"><button class="pri">Bấm giờ</button></a>`:''}
   ${l.tip?`<div class="note"><b>Mẹo cho con:</b> ${l.tip}</div>`:''}
   ${ok?`<div class="kidbox" style="text-align:center;display:block"><div class="bigstars">${stars(100)}</div><b>Xong bài này rồi, giỏi quá!</b></div>`:''}
   ${l.dad?`<details class="note"><summary><b>Mẹo cho Daddy</b></summary><p style="margin-top:8px">${l.dad}</p></details>`:''}
@@ -993,7 +1029,7 @@ function initPractice(){
   const stats=()=>{const t=store.times.map(x=>x.t);$('#sB').textContent=fmtT(t.length?Math.min(...t):null);$('#s5').textContent=fmtT(aoN(5));$('#s12').textContent=fmtT(aoN(12));
     $('#times').innerHTML=store.times.slice(-30).reverse().map(x=>`<span>${fmtT(x.t)}</span>`).join('')||'<span class="tag">Chưa có lượt nào</span>';};
   showScr();stats();
-  const down=()=>{if(state==='run'){state='idle';cancelAnimationFrame(raf);const t=performance.now()-t0;tm.textContent=fmtT(t);store.times.push({t:Math.round(t),s:scr,d:today()});store.nSolves=(store.nSolves||0)+1;markDay();store.times=store.times.slice(-200);save();stats();scr=scramble(20,kidFaces());showScr();return;}
+  const down=()=>{if(state==='run'){state='idle';cancelAnimationFrame(raf);const t=performance.now()-t0;tm.textContent=fmtT(t);store.times.push({t:Math.round(t),s:scr,d:today()});store.nSolves=(store.nSolves||0)+1;{const a5=aoN(5);if(a5!=null&&(store.bestAo5==null||a5<store.bestAo5))store.bestAo5=Math.round(a5);}markDay();store.times=store.times.slice(-200);save();stats();scr=scramble(20,kidFaces());showScr();return;}
     if(state==='idle'){state='hold';tm.className='timer hold';holdT=setTimeout(()=>{if(state==='hold'){state='ready';tm.className='timer ready';tm.textContent='0.00';}},300);}};
   const up=()=>{clearTimeout(holdT);if(state==='ready'){state='run';tm.className='timer';t0=performance.now();const f=()=>{tm.textContent=fmtT(performance.now()-t0);raf=requestAnimationFrame(f);};f();}else if(state==='hold'){state='idle';tm.className='timer';}};
   tm.addEventListener('pointerdown',e=>{e.preventDefault();down();});tm.addEventListener('pointerup',up);tm.addEventListener('pointercancel',up);
