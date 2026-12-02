@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học giải Rubik CFOP</title>
+<meta name="theme-color" content="#008a43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rubik CFOP">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: thầy dạy tận tình, rõ ràng, từng bước – như sách giáo khoa Rubik có minh hoạ
+   IDEA: tấm thẻ công thức (cue card) của người chơi speedcube, mỗi thẻ có hình khối tự vẽ đúng trạng thái
+   PICTURE: khối Rubik isometric thật, tự xoay theo công thức; hình mỗi case được tính từ mô phỏng
+   COLOUR and TYPE: nền trắng / đêm #111318, mực đen; 6 màu Rubik chỉ trên khối; điểm nhấn xanh lá F; Rubik font
+   LAYOUT: tab theo cấp độ, lưới thẻ 1–3 cột, trình phát công thức dạng bảng trượt dưới */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111318);--ink:light-dark(#15161a,#eceef2);--mute:light-dark(#5d6270,#9aa0ad);--card:light-dark(#f4f5f7,#1b1e25);--line:light-dark(#e2e4e9,#2a2e38);--acc:light-dark(#008a43,#2fd17a);--body:light-dark(#1c1d22,#0b0c0f);--gray:light-dark(#c9ccd3,#3d424d);--arrow:light-dark(#d4006a,#ff4fa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.mute{color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,4vw,48px);align-items:center}
+.hero .cube{aspect-ratio:1/1;max-height:420px;width:100%}.hero .cube svg{width:100%;height:100%;display:block}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--mute);padding:10px 14px;border-radius:999px;font-weight:500;min-height:44px;display:flex;align-items:center}
+nav.tabs a.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.grid.sm{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.card{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card svg{width:100%;height:auto;max-height:180px}
+.card>button:last-child,.card>.row:last-child{margin-top:auto}
+.nk{font-weight:600;font-size:15px;color:var(--acc)}
+.nkbig{text-align:center;font-size:20px;margin:6px auto 0;max-width:640px}
+.who{margin-inline-start:auto;flex:none;display:flex;align-items:center;gap:6px;padding-inline-start:12px}
+.who select{min-height:40px;font-weight:600}
+.famg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.fam{background:var(--card);border-radius:16px;padding:12px;border:2px solid transparent}.fam.on{border-color:var(--acc)}
+.fam>button{font-size:18px;font-weight:700}
+.fs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;font-size:12px;color:var(--mute);text-align:center}
+.fs b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.fs .sy,.stars{color:#f5a400}
+.stars i{font-style:normal;color:var(--line)}
+.bigstars{font-size:52px;letter-spacing:6px;line-height:1}
+.bigstars .stars{display:inline-block;animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.kidbox{background:light-dark(#fff6d6,#2e2914);border-radius:18px;padding:16px 18px;margin:12px 0;font-size:19px;line-height:1.6;max-width:70ch}
+.kstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0;max-width:640px}
+.kstats div{background:var(--card);border-radius:16px;padding:12px;text-align:center;font-size:14px;color:var(--mute)}.kstats b{display:block;font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums}
+.path{display:flex;flex-direction:column;gap:10px;max-width:560px;margin-top:12px}
+.node{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border-radius:18px;padding:10px 14px;min-height:64px;width:88%}
+.node:nth-child(4n+2){margin-left:6%}.node:nth-child(4n+3){margin-left:12%}.node:nth-child(4n){margin-left:6%}
+.node .ln{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;background:var(--bg)}
+.node.ok .ln{background:#ffd500;color:#7a5200}.node.now{outline:3px solid var(--acc)}.node.now .ln{background:var(--acc);color:#fff}.node.lock{opacity:.5}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.badge{text-align:center;font-size:13px;color:var(--mute)}.badge svg{width:64px;height:64px;display:block;margin:0 auto 4px}.badge.on{color:var(--ink);font-weight:600}
+.dots{display:flex;gap:8px;align-items:center;margin:8px 0}.dots i{width:22px;height:22px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
+.opts.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.g2 .opt{text-align:center;font-size:22px;font-weight:700}
+.gsc{font-size:20px}
+button.big{font-size:20px;min-height:56px;padding:0 24px}
+html.kid body{font-size:18px}
+html.kid button,html.kid select{min-height:52px;font-size:18px;border-radius:16px}
+html.kid .opt{font-size:20px;padding:14px 16px}
+html.kid .qpic svg{max-width:300px}
+html.kid .card h3{font-size:22px}
+html.kid .nk{font-size:18px}
+html.kid .nkbig{font-size:24px}
+.card .alg{font-weight:500;font-size:16px;word-spacing:3px}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tag{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.got{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.level{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.level .n{font-size:40px;font-weight:800;line-height:1;color:var(--acc)}
+.meter{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px;max-width:320px}.meter i{display:block;height:100%;background:var(--acc)}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;padding:22px 0;border-top:1px solid var(--line)}
+.note{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0;max-width:80ch}
+kbd{font:inherit;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.sheet{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -10px 40px #0004;padding:14px max(4vw,14px) 20px;max-height:92vh;overflow:auto;transform:translateY(105%);transition:transform .25s}
+.sheet.open{transform:none}
+.pv{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;max-width:640px;margin:0 auto}
+.pv svg{width:100%;height:auto}
+.toks{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:10px auto;max-width:640px}
+.toks span{padding:4px 8px;border-radius:8px;font-weight:600;background:var(--card)}
+.toks span.cur{background:var(--acc);color:#fff}.toks span.done{opacity:.45}
+.timer{font-size:clamp(56px,16vw,120px);font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:28px 0;border-radius:20px;background:var(--card);user-select:none;touch-action:manipulation;cursor:pointer}
+.timer.ready{color:var(--acc)}.timer.hold{color:#e8202a}
+.scr{font-size:18px;font-weight:500;text-align:center;word-spacing:4px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.stats div{background:var(--card);border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.times{display:flex;flex-wrap:wrap;gap:6px}.times span{background:var(--card);border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:520px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
+.view{display:none}.view.on{display:block}
+.lesson{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border-radius:14px;text-decoration:none;color:var(--ink);background:var(--card);margin:8px 0;min-height:56px}
+.lesson .ln{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-weight:700}
+.lesson.lock{opacity:.55}
+.lesson:hover{outline:2px solid var(--acc)}
+.quiz{background:var(--card);border-radius:18px;padding:18px;max-width:640px}
+.qpic svg{width:100%;max-width:220px;height:auto;display:block;margin:0 auto 10px}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:start;padding:10px 14px;height:auto;font-weight:500}
+.opt.ok{background:var(--acc);border-color:var(--acc);color:#fff}.opt.bad{background:#e8202a;border-color:#e8202a;color:#fff}
+.opt:disabled{cursor:default;opacity:1}
+.score{font-size:40px;font-weight:800}.score.pass{color:var(--acc)}.score.fail{color:#e8202a}
+@media(max-width:700px){.hero,.step{grid-template-columns:minmax(0,1fr)}.hero .cube{max-height:280px}.pv{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}.bigstars .stars{animation:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+ <div>
+  <h1>Giải Rubik 3×3 theo CFOP, từ người mới đến nâng cao</h1>
+  <p class="mute">Cross → F2L → OLL → PLL. Mỗi hình minh hoạ được tính bằng mô phỏng khối thật, bấm <b>▶ Xem</b> để xem công thức chạy từng bước.</p>
+  <div class="row"><a href="#bai-1"><button class="pri">Bắt đầu Bài 1</button></a><a href="#khoa-hoc"><button>Xem khoá học</button></a></div>
+ </div>
+ <div id="heroCube" class="cube" aria-label="Khối Rubik minh hoạ"></div>
+</div></header>
+<nav class="tabs" id="tabs"></nav>
+<main class="band"><div class="wrap" id="main"></div></main>
+<div class="sheet" id="sheet" role="dialog" aria-label="Trình phát công thức"></div>
+<script>
+// ===== Cube model: 54 stickers with position + normal (x right, y up, z front) =====
+const COL={U:'#ffd500',D:'#ffffff',F:'#00a651',B:'#1e5bd8',R:'#ff7a00',L:'#e8202a'};
+const FACE_N={U:[0,1,0],D:[0,-1,0],F:[0,0,1],B:[0,0,-1],R:[1,0,0],L:[-1,0,0]};
+function solved(){
+  const s=[];
+  for(const f in FACE_N){const n=FACE_N[f];
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+      const p=n.map(v=>v*1.5);const free=[0,1,2].filter(i=>n[i]===0);
+      p[free[0]]=a;p[free[1]]=b;
+      const home=p.map(v=>Math.abs(v)===1.5?Math.sign(v):v);
+      s.push({p,n:n.slice(),c:f,home,o:key(p,n)});
+    }}
+  return s;
+}
+// clockwise maps (applied to vectors)
+const MAP={
+  R:v=>[v[0],v[2],-v[1]], L:v=>[v[0],-v[2],v[1]],
+  U:v=>[-v[2],v[1],v[0]], D:v=>[v[2],v[1],-v[0]],
+  F:v=>[v[1],-v[0],v[2]], B:v=>[-v[1],v[0],v[2]]
+};
+// move -> [mapKey, axisIndex, predicate on coordinate]
+const MOVES={
+  R:['R',0,x=>x>0.5],L:['L',0,x=>x<-0.5],U:['U',1,x=>x>0.5],D:['D',1,x=>x<-0.5],F:['F',2,x=>x>0.5],B:['B',2,x=>x<-0.5],
+  M:['L',0,x=>Math.abs(x)<0.6],E:['D',1,x=>Math.abs(x)<0.6],S:['F',2,x=>Math.abs(x)<0.6],
+  r:['R',0,x=>x>-0.6],l:['L',0,x=>x<0.6],u:['U',1,x=>x>-0.6],d:['D',1,x=>x<0.6],f:['F',2,x=>x>-0.6],b:['B',2,x=>x<0.6],
+  x:['R',0,()=>true],y:['U',1,()=>true],z:['F',2,()=>true]
+};
+function parse(alg){
+  return alg.replace(/[()\[\]]/g,' ').trim().split(/\s+/).filter(Boolean).map(t=>{
+    const m=t.match(/^([RLUDFBMESrludfbxyz])(w?)(2|'|2'|’)?$/);
+    if(!m)throw new Error('Bad move '+t+' in '+alg);
+    let base=m[1];if(m[2])base=base.toLowerCase();
+    const suf=m[3]||'';const times=suf.startsWith('2')?2:(suf==="'"||suf==='’')?3:1;
+    return {base,times,tok:t};
+  });
+}
+function turn(s,base,times){
+  const [k,ax,pred]=MOVES[base];const f=MAP[k];
+  for(const st of s){ if(pred(st.p[ax])){ for(let i=0;i<times;i++){st.p=f(st.p);st.n=f(st.n);} } }
+  return s;
+}
+function apply(s,alg){for(const m of parse(alg))turn(s,m.base,m.times);return s;}
+function inverse(alg){return parse(alg).reverse().map(m=>m.base+(m.times===1?"'":m.times===3?'':'2')).join(' ');}
+function key(p,n){return p.map(v=>Math.round(v*2)).join(',')+'|'+n.join(',');}
+function colorAt(s){const m={};for(const st of s)m[key(st.p,st.n)]=st;return m;}
+
+const PLL=[
+ ['Ua','Cạnh','M2 U M U2 M\' U M2','3 cạnh xoay vòng (ngược chiều kim đồng hồ khi nhìn từ trên)'],
+ ['Ub','Cạnh','M2 U\' M U2 M\' U\' M2','3 cạnh xoay vòng theo chiều kim đồng hồ'],
+ ['H','Cạnh','M2 U M2 U2 M2 U M2','Đổi 2 cặp cạnh đối diện'],
+ ['Z','Cạnh','M\' U M2 U M2 U M\' U2 M2','Đổi 2 cặp cạnh kề nhau'],
+ ['Aa','Góc','x R\' U R\' D2 R U\' R\' D2 R2 x\'','3 góc xoay vòng'],
+ ['Ab','Góc','x R2 D2 R U R\' D2 R U\' R x\'','3 góc xoay vòng (chiều ngược Aa)'],
+ ['E','Góc','x\' R U\' R\' D R U R\' D\' R U R\' D R U\' R\' D\' x','Đổi 2 cặp góc chéo theo cạnh'],
+ ['T','Kề','R U R\' U\' R\' F R2 U\' R\' U\' R U R\' F\'','Đổi 2 góc kề + 2 cạnh trái/phải'],
+ ['F','Kề','R\' U\' F\' R U R\' U\' R\' F R2 U\' R\' U\' R U R\' U R','Đổi 2 góc kề + 2 cạnh'],
+ ['Ja','Kề','x R2 F R F\' R U2 r\' U r U2 x\'','Đổi 2 góc kề + 2 cạnh (hình chữ J)'],
+ ['Jb','Kề','R U R\' F\' R U R\' U\' R\' F R2 U\' R\'','Đổi 2 góc kề + 2 cạnh (hình chữ J)'],
+ ['Ra','Kề','R U\' R\' U\' R U R D R\' U\' R D\' R\' U2 R\'','Đổi 2 góc kề + 2 cạnh'],
+ ['Rb','Kề','R2 F R U R U\' R\' F\' R U2 R\' U2 R','Đổi 2 góc kề + 2 cạnh'],
+ ['Ga','G','R2 U R\' U R\' U\' R U\' R2 U\' D R\' U R D\'','3 góc + 3 cạnh xoay vòng'],
+ ['Gb','G','R\' U\' R U D\' R2 U R\' U R U\' R U\' R2 D','3 góc + 3 cạnh xoay vòng'],
+ ['Gc','G','R2 U\' R U\' R U R\' U R2 U D\' R U\' R\' D','3 góc + 3 cạnh xoay vòng'],
+ ['Gd','G','R U R\' U\' D R2 U\' R U\' R\' U R\' U R2 D\'','3 góc + 3 cạnh xoay vòng'],
+ ['V','Chéo','R U\' R U R\' D R D\' R U\' D R2 U R2 D\' R2','Đổi 2 góc chéo + 2 cạnh'],
+ ['Y','Chéo','F R U\' R\' U\' R U R\' F\' R U R\' U\' R\' F R F\'','Đổi 2 góc chéo + 2 cạnh'],
+ ['Na','Chéo','R U R\' U R U R\' F\' R U R\' U\' R\' F R2 U\' R\' U2 R U\' R\'','Đổi 2 góc chéo + 2 cạnh đối'],
+ ['Nb','Chéo','R\' U R U\' R\' F\' U\' F R U R\' F R\' F\' R U\' R','Đổi 2 góc chéo + 2 cạnh đối'],
+];
+const OLL=[
+ [1,'Chấm','R U2 R2 F R F\' U2 R\' F R F\''],[2,'Chấm','F R U R\' U\' F\' f R U R\' U\' f\''],
+ [3,'Chấm','f R U R\' U\' f\' U\' F R U R\' U\' F\''],[4,'Chấm','f R U R\' U\' f\' U F R U R\' U\' F\''],
+ [17,'Chấm','F R\' F\' R2 r\' U R U\' R\' U\' M\''],[18,'Chấm','r U R\' U R U2 r2 U\' R U\' R\' U2 r'],
+ [19,'Chấm','r\' R U R U R\' U\' M\' R\' F R F\''],[20,'Chấm','r U R\' U\' M2 U R U\' R\' U\' M\''],
+ [21,'Chữ thập','R U2 R\' U\' R U R\' U\' R U\' R\''],[22,'Chữ thập','R U2 R2 U\' R2 U\' R2 U2 R'],
+ [23,'Chữ thập','R2 D\' R U2 R\' D R U2 R'],[24,'Chữ thập','r U R\' U\' r\' F R F\''],
+ [25,'Chữ thập','F\' r U R\' U\' r\' F R'],[26,'Chữ thập','R U2 R\' U\' R U\' R\''],[27,'Chữ thập','R U R\' U R U2 R\''],
+ [28,'Góc đúng','r U R\' U\' r\' R U R U\' R\''],[57,'Góc đúng','R U R\' U\' M\' U R U\' r\''],
+ [33,'Chữ T','R U R\' U\' R\' F R F\''],[45,'Chữ T','F R U R\' U\' F\''],
+ [44,'Chữ P','F U R U\' R\' F\''],[43,'Chữ P','F\' U\' L\' U L F'],[32,'Chữ P','L U F\' U\' L\' U L F L\''],[31,'Chữ P','R\' U\' F U R U\' R\' F\' R'],
+ [51,'Chữ I','F U R U\' R\' U R U\' R\' F\''],[52,'Chữ I','R U R\' U R U\' B U\' B\' R\''],
+ [55,'Chữ I','R\' F R U R U\' R2 F\' R2 U\' R\' U R U R\''],[56,'Chữ I','r\' U\' r U\' R\' U R U\' R\' U R r\' U r'],
+ [47,'Chữ L','R\' U\' R\' F R F\' R\' F R F\' U R'],[48,'Chữ L','F R U R\' U\' R U R\' U\' F\''],
+ [49,'Chữ L','r U\' r2 U r2 U r2 U\' r'],[50,'Chữ L','r\' U r2 U\' r2 U\' r2 U r\''],
+ [53,'Chữ L','l\' U2 L U L\' U\' L U L\' U l'],[54,'Chữ L','r U2 R\' U\' R U R\' U\' R U\' r\''],
+ [5,'Hình vuông','l\' U2 L U L\' U l'],[6,'Hình vuông','r U2 R\' U\' R U\' r\''],
+ [7,'Tia chớp nhỏ','r U R\' U R U2 r\''],[8,'Tia chớp nhỏ','l\' U\' L U\' L\' U2 l'],
+ [11,'Tia chớp nhỏ','r U R\' U R\' F R F\' R U2 r\''],[12,'Tia chớp nhỏ','M\' R\' U\' R U\' R\' U2 R U\' R r\''],
+ [39,'Tia chớp lớn','L F\' L\' U\' L U F U\' L\''],[40,'Tia chớp lớn','R\' F R U R\' U\' F\' U R'],
+ [9,'Con cá','R U R\' U\' R\' F R2 U R\' U\' F\''],[10,'Con cá','R U R\' U R\' F R F\' R U2 R\''],
+ [35,'Con cá','R U2 R2 F R F\' R U2 R\''],[37,'Con cá','F R\' F\' R U R U\' R\''],
+ [13,'Mã (Knight)','F U R U\' R2 F\' R U R U\' R\''],[14,'Mã (Knight)','R\' F R U R\' F\' R F U\' F\''],
+ [15,'Mã (Knight)','l\' U\' l L\' U\' L U l\' U l'],[16,'Mã (Knight)','r U r\' R U R\' U\' r U\' r\''],
+ [29,'Lệch (Awkward)','R U R\' U\' R U\' R\' F\' U\' F R U R\''],[30,'Lệch (Awkward)','F R\' F R2 U\' R\' U\' R U R\' F2'],
+ [41,'Lệch (Awkward)','R U R\' U R U2 R\' F R U R\' U\' F\''],[42,'Lệch (Awkward)','R\' U\' R U\' R\' U2 R F R U R\' U\' F\''],
+ [34,'Chữ C','R U R2 U\' R\' F R U R U\' F\''],[46,'Chữ C','R\' U\' R\' F R F\' U R'],
+ [36,'Chữ W','L\' U\' L U\' L\' U L U L F\' L\' F'],[38,'Chữ W','R U R\' U R U\' R\' U\' R\' F R F\''],
+];
+const F2L=[
+ ['Cơ bản A','Trắng hướng trước; cạnh ở trên-phải (xanh lá lên)','U R U\' R\''],
+ ['Cơ bản B','Trắng hướng phải; cạnh ở trên-trước (cam lên)','U\' F\' U F'],
+ ['Chèn thẳng phải','Trắng hướng phải; cạnh ở trên-sau (xanh lá lên) – chèn luôn','R U R\''],
+ ['Chèn thẳng trước','Trắng hướng trước; cạnh ở trên-trái (cam lên) – chèn luôn','F\' U\' F'],
+ ['Trắng lên 1','Trắng hướng lên; cạnh ở trên-phải (xanh lá lên)','R U2 R\' U\' R U R\''],
+ ['Trắng lên 2','Trắng hướng lên; cạnh ở trên-trước (cam lên)','F\' U2 F U F\' U\' F'],
+ ['Tách cặp 1','Trắng hướng phải; cạnh ở trên-phải (xanh lá lên)','U\' R U\' R\' U R U R\''],
+ ['Tách cặp 2','Trắng hướng trước; cạnh ở trên-trước (cam lên)','U F\' U F U\' F\' U\' F'],
+ ['Ghép xa 1','Trắng hướng trước; cạnh ở trên-trái (xanh lá lên)','U\' R U2 R\' U2 R U\' R\''],
+ ['Ghép xa 2','Trắng hướng phải; cạnh ở trên-sau (cam lên)','U F\' U2 F U2 F\' U F'],
+ ['Góc trong slot 1','Góc đã đúng trong slot; cạnh ở trên-trước (cam lên)','U R U\' R\' U\' F\' U F'],
+ ['Góc trong slot 2','Góc trong slot, trắng hướng trước; cạnh ở trên-phải','R U\' R\' U R U\' R\''],
+ ['Cạnh trong slot','Cạnh trong slot nhưng lật ngược; góc ở trên, trắng hướng lên','R U\' R\' U F\' U F'],
+ ['Ghép dài','Trắng hướng phải; cạnh ở trên-phải (cam lên)','R U\' R\' U\' R U2 R\' U\' F\' U F'],
+];
+const OLL2={
+ edge:[['Chấm','F R U R\' U\' F\' f R U R\' U\' f\''],['Chữ L','f R U R\' U\' f\''],['Đường thẳng','F R U R\' U\' F\'']],
+ corner:[['Sune','R U R\' U R U2 R\''],['Antisune','R U2 R\' U\' R U\' R\''],['H','R U2 R\' U\' R U R\' U\' R U\' R\''],['Pi','R U2 R2 U\' R2 U\' R2 U2 R'],['Headlights (U)','R2 D\' R U2 R\' D R U2 R'],['T','r U R\' U\' r\' F R F\''],['Bowtie (L)','F\' r U R\' U\' r\' F R']]
+};
+const PLL2={corner:['Aa','Y'],edge:['Ua','Ub','H','Z']};
+
+{
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GRAY='var(--gray)';
+const blank=(name,kid)=>({name,kid,learned:{},times:[],course:{},ch:{},free:false,speed:kid?0:2});
+let all={active:'p1',profiles:{p1:blank('Daddy',false),p2:blank('Ben',true)}};
+try{const v2=JSON.parse(localStorage.getItem('rubik-cfop-v2'));if(v2&&v2.profiles)all=v2;
+  else{const v=JSON.parse(localStorage.getItem('rubik-cfop-v1'));if(v)Object.assign(all.profiles.p1,v);}}catch(e){}
+for(const k in all.profiles)all.profiles[k]=Object.assign(blank('',false),all.profiles[k]);
+for(const p of Object.values(all.profiles)){if(p.name==='Bố')p.name='Daddy';if(p.name==='Bé')p.name='Ben';}
+if(!all.profiles[all.active])all.active=Object.keys(all.profiles)[0];
+let store=all.profiles[all.active];
+const save=()=>{try{localStorage.setItem('rubik-cfop-v2',JSON.stringify(all));}catch(e){}};
+const applyKid=()=>document.documentElement.classList.toggle('kid',!!store.kid);applyKid();
+// tên dễ hiểu cho từng động tác
+const FN={R:'Mặt phải',L:'Mặt trái',U:'Mặt trên',D:'Mặt dưới',F:'Mặt trước',B:'Mặt sau',M:'Lớp giữa dọc',E:'Lớp giữa ngang',S:'Lớp giữa trước',r:'2 lớp bên phải',l:'2 lớp bên trái',u:'2 lớp trên',d:'2 lớp dưới',f:'2 lớp trước',b:'2 lớp sau',x:'Cả khối',y:'Cả khối',z:'Cả khối'};
+const DW={R:['đẩy lên','kéo xuống'],L:['kéo xuống','đẩy lên'],U:['quay sang trái','quay sang phải'],D:['quay sang phải','quay sang trái'],F:['quay theo kim đồng hồ','quay ngược kim đồng hồ'],B:['quay ngược kim đồng hồ (nhìn từ trước)','quay theo kim đồng hồ (nhìn từ trước)']};
+function nick(tok){const m=parse(tok)[0];const fam=MOVES[m.base][0];const n=FN[m.base];
+  if(m.base==='x')return m.times===2?'Lật cả khối 2 lần':m.times===1?'Lật cả khối lên':'Lật cả khối xuống';
+  if(m.times===2)return n+' quay 2 lần';return n+' '+DW[fam][m.times===1?0:1];}
+const snap=p=>p.map(v=>Math.abs(v)===1.5?Math.sign(v):v).join();
+const stateOf=alg=>apply(solved(),inverse(alg));
+function stColor(st,mode){
+  if(mode==='gray')return GRAY;
+  if(mode==='oll')return st.c==='U'?COL.U:GRAY;
+  if(mode==='f2l')return st.home[1]===1?GRAY:COL[st.c];
+  if(typeof mode==='function')return mode(st)?COL[st.c]:GRAY;
+  return COL[st.c];
+}
+const pt=a=>a.map(n=>n.toFixed(1)).join(',');
+function iso(s,mode){
+  const P=(x,y,z)=>[(x-z)*25.98,((x+z)*0.5-y)*30];
+  const F=[[[-1.5,1.5,-1.5],[1.5,1.5,-1.5],[1.5,1.5,1.5],[-1.5,1.5,1.5]],[[-1.5,1.5,1.5],[1.5,1.5,1.5],[1.5,-1.5,1.5],[-1.5,-1.5,1.5]],[[1.5,1.5,1.5],[1.5,1.5,-1.5],[1.5,-1.5,-1.5],[1.5,-1.5,1.5]]];
+  let o=F.map(f=>`<polygon points="${f.map(p=>pt(P(...p))).join(' ')}" fill="var(--body)" stroke="var(--body)" stroke-width="4" stroke-linejoin="round"/>`).join('');
+  const shade={y:'',z:'filter="brightness(0.9)"',x:'filter="brightness(0.78)"'};
+  const grp={y:'',z:'',x:''};
+  for(const st of s){const n=st.n;let t1,t2,ax;
+    if(n[1]===1){t1=[1,0,0];t2=[0,0,1];ax='y'}else if(n[2]===1){t1=[1,0,0];t2=[0,1,0];ax='z'}else if(n[0]===1){t1=[0,0,1];t2=[0,1,0];ax='x'}else continue;
+    const d=0.43,c=st.p;
+    const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>pt(P(c[0]+d*(a*t1[0]+b*t2[0]),c[1]+d*(a*t1[1]+b*t2[1]),c[2]+d*(a*t1[2]+b*t2[2]))));
+    grp[ax]+=`<polygon points="${q.join(' ')}" fill="${stColor(st,mode)}" stroke="${stColor(st,mode)}" stroke-width="2" stroke-linejoin="round"/>`;}
+  for(const a of ['y','z','x'])o+=`<g style="${a==='z'?'filter:brightness(.96)':a==='x'?'filter:brightness(.9)':''}">${grp[a]}</g>`;
+  return `<svg viewBox="-82 -95 164 190" role="img" aria-label="Khối Rubik">${o}</svg>`;
+}
+function top(s,mode){
+  let o=`<rect x="9" y="9" width="102" height="102" rx="8" fill="var(--body)"/>`;
+  for(const st of s){if(Math.abs(st.p[1]-1)>0.6&&st.p[1]!==1.5)continue;
+    const col=stColor(st,mode),x=st.p[0],z=st.p[2];
+    if(st.n[1]===1)o+=`<rect x="${(x+1)*32+13}" y="${(z+1)*32+13}" width="30" height="30" rx="4" fill="${col}"/>`;
+    else if(st.p[1]===1){
+      if(st.n[2]===1)o+=`<rect x="${(x+1)*32+14}" y="113" width="28" height="7" rx="2" fill="${col}"/>`;
+      if(st.n[2]===-1)o+=`<rect x="${(x+1)*32+14}" y="0" width="28" height="7" rx="2" fill="${col}"/>`;
+      if(st.n[0]===1)o+=`<rect x="113" y="${(z+1)*32+14}" width="7" height="28" rx="2" fill="${col}"/>`;
+      if(st.n[0]===-1)o+=`<rect x="0" y="${(z+1)*32+14}" width="7" height="28" rx="2" fill="${col}"/>`;}}
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="Nhìn từ trên xuống">${o}</svg>`;
+}
+// normalise PLL display: append AUF so the case shown needs no pre-adjust
+function withAUF(alg){
+  let best=alg,bn=1e9;
+  for(const k of ['','U','U2',"U'"]){const a=k?alg+' '+k:alg;const s=stateOf(a);let n=0;for(const st of s)if(key(st.p,st.n)!==st.o)n++;if(n<bn){bn=n;best=a;}}
+  return best;
+}
+// ---------- data prep ----------
+const sets={};
+sets.pll=PLL.map(([n,g,a,d])=>({id:'pll-'+n,name:n+' perm',group:g,alg:withAUF(a),desc:d,view:'top',mode:'full'}));
+sets.oll=OLL.map(([n,g,a])=>({id:'oll-'+n,name:'OLL '+n,group:g,alg:a,view:'top',mode:'oll'}));
+sets.f2l=F2L.map(([n,d,a],i)=>({id:'f2l-'+i,name:n,desc:d,alg:a,view:'iso',mode:'f2l'}));
+sets.oll2=[...OLL2.edge.map(([n,a],i)=>({id:'oll2e-'+i,name:n,group:'Bước 1 · Định hướng cạnh',alg:a,view:'top',mode:'oll'})),...OLL2.corner.map(([n,a],i)=>({id:'oll2c-'+i,name:n,group:'Bước 2 · Định hướng góc',alg:a,view:'top',mode:'oll'}))];
+const P=Object.fromEntries(sets.pll.map(c=>[c.name.split(' ')[0],c]));
+sets.pll2=[...['T','Y'].map(n=>({...P[n],id:'pll2-'+n,group:'Bước 1 · Hoán vị góc',desc:n==='T'?'Có "đèn pha" (2 góc cùng màu 1 mặt): đặt đèn pha bên trái':'Không có đèn pha: 2 góc chéo cần đổi'})),...['Ua','Ub','H','Z'].map(n=>({...P[n],id:'pll2-'+n,group:'Bước 2 · Hoán vị cạnh'}))];
+const allCases=[...sets.pll,...sets.oll,...sets.f2l,...sets.oll2,...sets.pll2];
+const pic=c=>{const s=stateOf(c.alg);return c.view==='iso'?iso(s,c.mode):top(s,c.mode);};
+const fmt=a=>esc(a);
+function card(c){
+  const on=store.learned[c.id];
+  return `<div class="card"><div class="top"><h3>${esc(c.name)}</h3></div>${pic(c)}
+  ${c.desc?`<div class="tag">${esc(c.desc)}</div>`:''}<div class="alg">${fmt(c.alg)}</div>
+  <div class="row"><button data-play="${esc(c.id)}">▶ Xem</button><button data-learn="${esc(c.id)}" class="${on?'got':''}" aria-pressed="${!!on}">${on?'✓ Đã thuộc':'Đánh dấu đã thuộc'}</button></div></div>`;
+}
+const grouped=list=>{const g={};list.forEach(c=>(g[c.group]=g[c.group]||[]).push(c));return Object.entries(g).map(([k,v])=>`<h3 style="margin:22px 0 10px">${esc(k)} <span class="tag">(${v.length})</span></h3><div class="grid sm">${v.map(card).join('')}</div>`).join('');};
+const count=(pre)=>Object.keys(store.learned).filter(k=>pre.some(p=>k.startsWith(p))&&store.learned[k]).length;
+// ---------- views ----------
+const MOVES_DOC=[['R','Mặt phải xoay theo chiều kim đồng hồ (nhìn thẳng vào mặt phải)'],["R'",'Dấu phẩy = xoay ngược chiều kim đồng hồ'],['R2','Số 2 = xoay 2 lần (180°)'],['L','Mặt trái'],['U','Mặt trên'],['D','Mặt dưới'],['F','Mặt trước'],['B','Mặt sau'],['M','Lớp giữa dọc, cùng chiều L'],['E','Lớp giữa ngang, cùng chiều D'],['S','Lớp giữa trước-sau, cùng chiều F'],['r','Chữ thường = xoay 2 lớp (R + M\'). Còn viết Rw'],['x','Xoay cả khối theo chiều R'],['y','Xoay cả khối theo chiều U'],['z','Xoay cả khối theo chiều F']];
+const LBL=[
+ {t:'Chữ thập trắng',img:()=>iso(apply(solved(),'x2'),st=>st.home[1]===-1&&(Math.abs(st.home[0])+Math.abs(st.home[2])<=1))+'<p class="tag">Hình lật ngược để thấy mặt trắng.</p>',
+  body:`<p>Mục tiêu: 4 cạnh trắng tạo chữ thập ở <b>mặt đáy</b>, và màu thứ hai của mỗi cạnh khớp với tâm mặt bên.</p>
+  <p>Cách dễ cho người mới: đưa 4 cạnh trắng lên quanh tâm vàng (tạo "bông hoa"). Sau đó xoay <kbd>U</kbd> cho từng cạnh khớp màu tâm bên, rồi xoay mặt đó <kbd>F2</kbd> để đưa xuống đáy.</p>
+  <div class="note">Bước này giải bằng trực giác, không cần công thức. Khi đã quen, hãy tập làm chữ thập <b>trực tiếp ở đáy</b> mà không lật khối – đây là thói quen bắt buộc của CFOP.</div>
+  <h3 style="margin-top:18px">Làm được dấu cộng nhưng cạnh không khớp tâm?</h3>
+  <p>Dấu cộng chỉ cho biết 4 cạnh trắng đã <b>quay đúng hướng</b>, nhưng chúng có thể bị <b>đặt nhầm chỗ cho nhau</b>. Xoay mặt có dấu cộng chỉ làm cả 4 cạnh quay cùng nhau nên không sửa được thứ tự. Trường hợp nào cũng sửa được:</p>
+  <p><b>Dấu cộng ở mặt trên (trắng lên trên):</b></p>
+  <ol><li>Xoay <kbd>U</kbd> đến khi có <b>ít nhất 2 cạnh khớp</b> màu tâm bên (luôn làm được).</li>
+  <li>Với cạnh sai, xoay mặt chứa nó 2 lần (ví dụ <kbd>F2</kbd>) để đưa cạnh xuống tầng dưới.</li>
+  <li>Xoay <kbd>D</kbd> cho màu bên của cạnh nằm ngay dưới tâm cùng màu.</li>
+  <li>Xoay mặt đó 2 lần (ví dụ <kbd>R2</kbd>) để đưa cạnh lên lại, vào đúng chỗ. Làm tương tự với cạnh sai còn lại.</li></ol>
+  <p><b>Dấu cộng ở mặt đáy:</b> làm y hệt nhưng đổi vai trò: xoay <kbd>D</kbd> để khớp 2 cạnh, đưa cạnh sai <b>lên</b> tầng trên, xoay <kbd>U</kbd> cho khớp tâm, rồi xoay 2 lần đưa xuống.</p>
+  <div class="note"><b>Phòng tránh khi làm dấu cộng trực tiếp:</b> mỗi cạnh trắng có 2 màu – đừng chỉ nhìn màu trắng. Trước khi đưa một cạnh vào dấu cộng, xoay để <b>màu còn lại của nó nằm cùng phía với tâm cùng màu</b>. Cạnh đầu tiên luôn khớp được; các cạnh sau phải khớp với tâm của chúng, không chỉ chen vào chỗ trống.</div>`},
+ {t:'4 góc trắng',img:()=>iso(stateOf("R U R'"),st=>st.home[1]===-1),
+  body:`<p>Tìm góc có màu trắng ở tầng trên, xoay <kbd>U</kbd> để góc nằm <b>ngay trên</b> vị trí đích (góc trước-phải). Rồi:</p>
+  <ul><li>Trắng hướng sang phải: <b>R U R'</b> <button data-alg="R U R'">▶</button></li><li>Trắng hướng ra trước: <b>F' U' F</b> <button data-alg="F' U' F">▶</button></li><li>Trắng hướng lên trên: <b>R U2 R' U' R U R'</b> <button data-alg="R U2 R' U' R U R'">▶</button></li></ul>
+  <div class="note">Mẹo không cần nhớ: cứ lặp <b>R U R' U'</b> cho đến khi góc vào đúng (tối đa 5 lần).</div>`},
+ {t:'Tầng giữa',img:()=>iso(stateOf("U R U' R' U' F' U F"),st=>st.home[1]<1),
+  body:`<p>Tìm cạnh ở tầng trên <b>không có màu vàng</b>. Xoay <kbd>U</kbd> để màu mặt trước của nó khớp tâm trước (tạo chữ T ngược), rồi xem màu trên của cạnh khớp tâm nào:</p>
+  <ul><li>Đưa sang phải: <b>U R U' R' U' F' U F</b> <button data-alg="U R U' R' U' F' U F">▶</button></li><li>Đưa sang trái: <b>U' L' U L U F U' F'</b> <button data-alg="U' L' U L U F U' F'">▶</button></li></ul>
+  <div class="note">Nếu cạnh bị kẹt sai ở tầng giữa: làm 1 lần công thức bất kỳ để đẩy nó lên tầng trên, rồi chèn lại.</div>`},
+ {t:'Chữ thập vàng',img:()=>top(stateOf("F R U R' U' F'"),'oll'),
+  body:`<p>Lật khối để mặt vàng lên trên (giữ nguyên, trắng ở đáy). Nhìn mặt vàng: chấm, chữ L hoặc đường thẳng.</p>
+  <ul><li>Đường thẳng (để nằm ngang): <b>F R U R' U' F'</b> <button data-alg="F R U R' U' F'">▶</button></li><li>Chữ L (để ở góc trên-trái): <b>f R U R' U' f'</b> <button data-alg="f R U R' U' f'">▶</button></li><li>Chấm: làm công thức đường thẳng, rồi công thức chữ L.</li></ul>`},
+ {t:'Mặt vàng (Sune)',img:()=>top(stateOf("R U R' U R U2 R'"),'oll'),
+  body:`<p>Công thức <b>Sune: R U R' U R U2 R'</b> <button data-alg="R U R' U R U2 R'">▶</button></p>
+  <ul><li>Có đúng 1 góc vàng ở trên: để góc đó ở <b>trước-trái</b>, làm Sune.</li><li>Không có góc nào: xoay để góc có vàng hướng <b>sang trái</b> nằm ở trước-trái.</li><li>Có 2 góc: xoay để góc có vàng hướng <b>ra trước</b> nằm ở trước-trái.</li></ul><p>Lặp lại cho đến khi cả mặt vàng.</p>`},
+ {t:'Đặt góc vàng',img:()=>top(stateOf("R' F R' B2 R F' R' B2 R2"),'full'),
+  body:`<p>Tìm "đèn pha" – 2 góc cạnh nhau cùng màu ở một mặt bên. Đặt đèn pha ra <b>phía sau</b> rồi làm:</p>
+  <p><b>R' F R' B2 R F' R' B2 R2</b> <button data-alg="R' F R' B2 R F' R' B2 R2">▶</button></p><p>Không có đèn pha: làm 1 lần ở hướng bất kỳ, sẽ xuất hiện đèn pha.</p>`},
+ {t:'Đặt cạnh vàng',img:()=>top(stateOf(P.Ua.alg),'full'),
+  body:`<p>Nếu có 1 mặt bên đã hoàn chỉnh, đặt nó ra <b>phía sau</b>. Rồi xem 3 cạnh còn lại xoay chiều nào:</p>
+  <ul><li>Ua: <b>${esc(P.Ua.alg)}</b> <button data-alg="${esc(P.Ua.alg)}">▶</button></li><li>Ub: <b>${esc(P.Ub.alg)}</b> <button data-alg="${esc(P.Ub.alg)}">▶</button></li></ul>
+  <p>Không có mặt nào hoàn chỉnh: làm Ua 1 lần rồi làm lại. Xong – khối đã giải!</p>
+  <div class="note">Cách viết Ua bằng R, U cho ai chưa quen M: <b>R U' R U R U R U' R' U' R2</b> <button data-alg="R U' R U R U R U' R' U' R2">▶</button></div>`},
+];
+const TIPS=[['Chữ thập ở đáy, trong ≤ 8 bước','Dùng thời gian quan sát 15 giây để lên kế hoạch toàn bộ chữ thập. Đây là bước tách người 30s và người 20s.'],
+['Lookahead – nhìn trước','Khi đang chèn cặp F2L, mắt đã tìm cặp kế tiếp. Xoay chậm mà liên tục nhanh hơn xoay nhanh rồi dừng.'],
+['Giảm xoay cả khối','Chèn cặp ở slot sau bằng cách giữ nguyên khối, dùng công thức cho slot trái/sau thay vì y, y\'.'],
+['Finger tricks','Đẩy U bằng ngón trỏ phải, U\' bằng ngón trỏ trái; R/R\' bằng cổ tay. Tập từng công thức chậm cho đúng ngón trước khi tăng tốc.'],
+['Cross + 1 (XCross)','Giải chữ thập kèm luôn 1 cặp F2L khi quan sát. Bắt đầu bằng trường hợp dễ: cặp đã ghép sẵn.'],
+['Color neutral','Tập làm chữ thập với nhiều màu (trắng/vàng trước), giúp chữ thập ngắn hơn.'],
+['Luyện tập đúng cách','Mỗi ngày: 5–10 phút luyện công thức mới bằng Trainer, rồi 25–50 lượt bấm giờ. Theo dõi ao5/ao12, không chỉ best.']];
+const VIEWS={
+ 'khoa-hoc':['Khoá học',()=>courseOverview()],
+ 'ky-hieu':['Ký hiệu',()=>`<h2>Ký hiệu xoay</h2><p>Cầm khối với <b>vàng ở trên, xanh lá ở trước</b> (trắng ở đáy). Mỗi chữ cái là một mặt; hình là trạng thái <b>sau khi</b> xoay từ khối đã giải.</p>
+  <div class="grid sm">${MOVES_DOC.map(([m,d])=>`<div class="card"><div class="top"><h3>${esc(m)}</h3></div>${iso(apply(solved(),m),'full')}<div class="nk">${esc(nick(m))}</div><div class="tag">${esc(d)}</div><button data-alg="${esc(m)}" data-from="solved">▶ Xem</button></div>`).join('')}</div>
+  <div class="note">Đọc công thức trái sang phải. Ví dụ <b>R U R' U'</b> ("sexy move"): phải lên, trên trái, phải xuống, trên phải. Ngoặc ( ) chỉ để chia nhịp.</div>`],
+ 'co-ban':['Cơ bản',()=>`<h2>Cách tầng cho người mới (7 bước)</h2><p>Mặt trắng ở đáy, vàng ở trên – giống CFOP để sau này chuyển lên dễ.</p>${LBL.map((s,i)=>`<div class="step"><div>${s.img()}</div><div><h3>Bước ${i+1}. ${s.t}</h3>${s.body}<button data-learn="lbl-${i}" class="${store.learned['lbl-'+i]?'got':''}">${store.learned['lbl-'+i]?'✓ Đã nắm':'Đánh dấu đã nắm'}</button></div></div>`).join('')}`],
+ 'f2l':['F2L',()=>`<h2>F2L – hai tầng đầu</h2><p>Thay vì làm góc trắng rồi mới làm cạnh giữa, F2L ghép <b>góc + cạnh thành một cặp</b> ở tầng trên rồi chèn vào khe (slot) cùng lúc. Có 41 trường hợp, nhưng hầu hết suy ra được từ 4 trường hợp cơ bản.</p>
+  <div class="note"><b>Tư duy:</b> (1) tách góc và cạnh nếu chúng đang dính sai, (2) ghép thành cặp ở tầng trên, (3) chèn bằng một trong 4 trường hợp cơ bản. Màu xám là các viên tầng cuối, không quan trọng ở bước này. Các hình bên dưới luôn chèn vào slot <b>trước-phải</b>.</div>
+  <div class="grid">${sets.f2l.map(card).join('')}</div>`],
+ 'oll':['OLL',()=>`<h2>OLL – làm mặt vàng</h2><div class="seg"><button data-seg="oll-a" class="got">2-look (10)</button><button data-seg="oll-b">Full OLL (57)</button></div>
+  <div id="oll-a"><p>Bước 1 tạo chữ thập vàng (3 công thức), bước 2 làm vàng các góc (7 công thức). Nhìn từ trên xuống: chỉ ô vàng được tô.</p>${grouped(sets.oll2)}</div>
+  <div id="oll-b" hidden><p>Một lần nhìn giải cả mặt vàng. Nhóm theo hình dạng của ô vàng để dễ nhận diện.</p>${grouped(sets.oll)}</div>`],
+ 'pll':['PLL',()=>`<h2>PLL – hoán vị tầng cuối</h2><div class="seg"><button data-seg="pll-a" class="got">2-look (6)</button><button data-seg="pll-b">Full PLL (21)</button></div>
+  <div id="pll-a"><p>Bước 1 đặt đúng góc (2 công thức), bước 2 đặt đúng cạnh (4 công thức). Nhìn dải màu bên cạnh để nhận diện.</p>${grouped(sets.pll2)}</div>
+  <div id="pll-b" hidden><p>Công thức trong ngoặc cuối (U, U', U2) là bước chỉnh tầng trên (AUF).</p>${grouped(sets.pll)}</div>`],
+ 'tro-choi':['Trò chơi',()=>gameView()],
+ 'luyen-tap':['Luyện tập',()=>`<h2>Bấm giờ</h2><p><b>Đang bấm giờ cho: ${esc(store.name)}</b> <span class="tag">(đổi người ở góc trên)</span></p><p class="mute">Tráo: cầm vàng trên, xanh lá trước. Giữ phím cách (hoặc giữ ngón tay) đến khi số chuyển xanh, thả ra để bắt đầu; chạm lại để dừng.</p>
+  <div class="scr" id="scr"></div><div class="timer" id="tm" tabindex="0">0.00</div>
+  <div class="stats"><div>Tốt nhất<b id="sB">–</b></div><div>ao5<b id="s5">–</b></div><div>ao12<b id="s12">–</b></div></div>
+  <div class="row"><button id="newScr">Tráo mới</button><button id="delLast">Xoá lượt cuối</button><button id="clrAll">Xoá tất cả</button></div><div class="times" id="times" style="margin-top:10px"></div>
+  <h2 style="margin-top:32px">Trainer công thức</h2><div class="row"><select id="trSet" aria-label="Bộ công thức"><option value="oll2">2-look OLL</option><option value="pll2">2-look PLL</option><option value="f2l">F2L</option><option value="pll">Full PLL</option><option value="oll">Full OLL</option></select><label class="row"><input type="checkbox" id="trNew"> Chỉ case chưa thuộc</label></div>
+  <div class="card" style="max-width:420px;margin-top:12px"><div id="trPic"></div><div id="trAns" class="alg" hidden></div><div class="row"><button class="pri" id="trShow">Hiện công thức</button><button id="trNext">Case khác</button></div></div>
+  <h2 style="margin-top:32px">Khối ảo</h2><p class="mute">Bấm để xoay thử, đối chiếu với khối thật.</p>
+  <div class="pv" style="margin:0"><div id="fcIso"></div><div id="fcTop"></div></div>
+  <div class="pad" style="margin-top:10px">${['R','L','U','D','F','B'].flatMap(m=>[m,m+"'"]).concat(['R2','L2','U2','D2','F2','B2']).map(m=>`<button data-fc="${m}">${m}</button>`).join('')}</div>
+  <div class="row" style="margin-top:8px"><button id="fcScr">Tráo khối ảo</button><button id="fcReset">Về trạng thái giải</button></div>`],
+};
+// ---------- course ----------
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pickN=(arr,n)=>shuffle(arr.slice()).slice(0,n);
+const uniq=a=>[...new Set(a)];
+function mk(q,correct,wrongs,pic,why){const opts=shuffle([correct,...pickN(uniq(wrongs).filter(w=>w!==correct),3)]);return{q,pic,opts,a:opts.indexOf(correct),why:why||''};}
+const MV1=['R',"R'",'R2','L',"L'",'U',"U'",'U2','D',"D'",'F',"F'",'B',"B'"];
+const MV2=['M',"M'",'E',"E'",'S','r',"r'",'x','y','z',"x'","y'",'u','f'];
+function moveQs(pool,n){return pickN(pool,n).map(m=>mk('Khối đã giải, sau khi làm động tác nào thì thành hình này?',m,pool,iso(apply(solved(),m),'full'),'Đáp án đúng: '+m));}
+// case questions; ask: 'alg' | 'name' | 'mix'
+function caseQs(cases,n,ask,pool){pool=pool||cases;const out=[];let bag=[];
+  for(let i=0;i<n;i++){if(!bag.length)bag=shuffle(cases.slice());const c=bag.pop();
+    const au=c.view==='top'?['','U','U2',"U'"][Math.random()*4|0]:'';const s=apply(stateOf(c.alg),au);
+    const pic=c.view==='iso'?iso(s,c.mode):top(s,c.mode);
+    const k=ask==='mix'?(i%2?'alg':'name'):ask;
+    const extra=au?` (cần chỉnh ${inverse(au)} trước)`:'';
+    if(k==='name')out.push(mk('Trường hợp này tên là gì?',c.name,pool.map(x=>x.name),pic,`Đây là ${c.name}${extra}: ${c.alg}`));
+    else out.push(mk('Dùng công thức nào cho trường hợp này?',c.alg,pool.map(x=>x.alg),pic,`${c.name}${extra}: ${c.alg}`));}
+  return out;}
+const MC=(q,correct,wrongs,why)=>mk(q,correct,wrongs,null,why);
+const bc=(name,alg,view,mode)=>({id:'b-'+name,name,alg,view,mode});
+const keepD=st=>st.home[1]===-1, keepF2=st=>st.home[1]<1;
+const B={
+ corner:[bc('Trắng hướng phải',"R U R'",'iso',keepD),bc('Trắng hướng trước',"F' U' F",'iso',keepD),bc('Trắng hướng lên',"R U2 R' U' R U R'",'iso',keepD)],
+ mid:[bc('Đưa cạnh sang phải',"U R U' R' U' F' U F",'iso',keepF2),bc('Đưa cạnh sang trái',"U' L' U L U F U' F'",'iso',keepF2)],
+ yc:[bc('Đường thẳng',"F R U R' U' F'",'top','oll'),bc('Chữ L',"f R U R' U' f'",'top','oll'),bc('Chấm',"F R U R' U' F' f R U R' U' f'",'top','oll')],
+ yf:[bc('Sune',"R U R' U R U2 R'",'top','oll'),bc('Antisune',"R U2 R' U' R U' R'",'top','oll')],
+ ll:[bc('Đổi góc (đèn pha phía sau)',"R' F R' B2 R F' R' B2 R2",'top','full'),{...P.Ua,name:'Ua – 3 cạnh xoay'},{...P.Ub,name:'Ub – 3 cạnh xoay'}],
+};
+const grp=(set,gs)=>set.filter(c=>gs.includes(c.group));
+const cards=list=>`<div class="grid sm">${list.map(card).join('')}</div>`;
+const bcards=list=>`<div class="grid sm">${list.map(c=>`<div class="card"><h3>${esc(c.name)}</h3>${pic(c)}<div class="alg">${esc(c.alg)}</div><button data-alg="${esc(c.alg)}">▶ Xem</button></div>`).join('')}</div>`;
+const mvCards=list=>`<div class="grid sm">${MOVES_DOC.filter(([m])=>list.includes(m)).map(([m,d])=>`<div class="card"><h3>${esc(m)}</h3>${iso(apply(solved(),m),'full')}<div class="tag">${esc(d)}</div><button data-alg="${esc(m)}" data-from="solved">▶ Xem</button></div>`).join('')}</div>`;
+const tsBelow=(n,ms)=>store.times.filter(x=>x.t<=ms).length>=n;
+const COURSE=[
+ {lv:1,kid:`Khối Rubik có 6 mặt, mỗi mặt một màu. Ô ở chính giữa mỗi mặt gọi là <b>tâm</b> – tâm không bao giờ chạy đi đâu, nó cho biết mặt đó màu gì. Mỗi chữ cái là tên một mặt: <b>R</b> là mặt Phải, <b>L</b> mặt Trái, <b>U</b> mặt Trên, <b>D</b> mặt Dưới, <b>F</b> mặt Trước, <b>B</b> mặt Sau. Có dấu phẩy (R') là quay ngược lại, số 2 là quay 2 lần. Câu thần chú: <b>R đẩy lên, R' kéo xuống</b>.`,t:'Làm quen khối Rubik & ký hiệu',time:'20 phút',goals:['Phân biệt viên tâm, cạnh, góc','Đọc được R, L, U, D, F, B với dấu \' và số 2'],
+  body:()=>`<p>Khối 3×3 có <b>6 viên tâm</b> (1 màu, không đổi chỗ với nhau – tâm quyết định màu của mặt), <b>12 viên cạnh</b> (2 màu) và <b>8 viên góc</b> (3 màu). Ta di chuyển <i>viên</i>, không phải từng ô màu.</p>
+  <p>Cầm khối <b>vàng ở trên, xanh lá ở trước</b>. Trắng đối diện vàng, xanh lá đối diện xanh dương, đỏ đối diện cam.</p>${mvCards(['R',"R'",'R2','L','U','D','F','B'])}
+  <div class="note">Chiều kim đồng hồ luôn tính khi <b>nhìn thẳng vào mặt đó</b>. Vì vậy L và R xoay "ngược nhau" khi nhìn từ trước.</div>`,
+  practice:['Làm R U R\' U\' 6 lần liên tiếp – khối sẽ trở về như cũ','Đọc to từng động tác khi làm cho quen tay'],
+  quiz:()=>[...moveQs(MV1,5),MC('Viên góc có mấy màu?','3',['1','2','4'],'Góc có 3 màu, cạnh 2 màu, tâm 1 màu.'),MC('Ký hiệu R\' nghĩa là gì?','Mặt phải xoay ngược chiều kim đồng hồ',['Mặt phải xoay chiều kim đồng hồ','Mặt phải xoay 180°','Xoay cả khối sang phải'],'Dấu phẩy = ngược chiều kim đồng hồ.'),MC('Màu đối diện với trắng là?','Vàng',['Xanh dương','Cam','Xanh lá'],'Trắng – vàng, xanh lá – xanh dương, đỏ – cam.')]},
+ {lv:1,kid:'Mình sẽ vẽ một <b>dấu cộng màu trắng</b>. Mỗi viên cạnh trắng có thêm 1 màu nữa – màu đó phải <b>về đúng nhà</b>, tức là đứng cạnh tâm cùng màu, giống các bạn xếp hàng phải đứng đúng lớp của mình. Thứ tự các nhà quanh mặt trắng: xanh lá – cam – xanh dương – đỏ.',t:'Chữ thập trắng',time:'30 phút',goals:['Làm được chữ thập trắng khớp màu tâm bên','Hiểu cách "bông hoa" và đưa cạnh xuống đáy'],
+  body:()=>LBL[0].img()+LBL[0].body,practice:['Tráo khối, làm chữ thập 10 lần','Mục tiêu: dưới 30 giây mỗi lần, không cần công thức'],
+  quiz:()=>[MC('Chữ thập trắng đúng khi nào?','4 cạnh trắng ở đáy và màu còn lại khớp tâm bên',['4 ô trắng tạo dấu + là đủ','4 góc trắng ở đáy','Mặt trắng đủ 9 ô'],'Thiếu khớp màu tâm bên là chữ thập sai.'),MC('Màu của một mặt được quyết định bởi?','Viên tâm',['Viên góc','Viên cạnh','Màu nhiều ô nhất'],'Tâm không đổi chỗ với nhau.'),MC('Trong cách "bông hoa", 4 cạnh trắng được đặt quanh tâm màu gì?','Vàng',['Trắng','Xanh lá','Đỏ'],'Đặt quanh tâm vàng (mặt trên) rồi đưa từng cạnh xuống.'),MC('Khi cạnh trắng đã khớp tâm bên phía trước, làm gì để đưa nó xuống đáy?','F2',["F","U2","R U R'"],'F2 đưa cạnh từ trên xuống đáy.'),MC('Dấu cộng trắng đã xong nhưng xoay mặt trắng thế nào cũng chỉ khớp 2 cạnh. Làm gì?','Đưa cạnh sai sang tầng đối diện, xoay tầng đó cho khớp tâm, rồi đưa về',['Tháo khối lắp lại','Làm lại từ đầu cả khối','Không sửa được, bỏ qua'],'4 cạnh bị đặt nhầm chỗ cho nhau: xoay mặt chứa cạnh sai 2 lần, xoay tầng đối diện cho cạnh nằm cạnh tâm cùng màu, rồi xoay 2 lần đưa về.'),MC('Trong CFOP, chữ thập nên làm ở đâu?','Mặt đáy',['Mặt trên','Mặt trước','Đâu cũng được'],'Làm ở đáy để nhìn thấy F2L tiếp theo.')]},
+ {lv:1,kid:`Giờ đưa 4 <b>viên góc trắng</b> về nhà. Xoay mặt trên để viên góc nằm ngay trên nhà của nó, rồi làm điệu nhảy <b>R U R' U'</b> (đẩy lên – trên sang trái – kéo xuống – trên sang phải). Lặp lại đến khi viên góc vào chỗ – đếm thử xem, không quá 5 lần!`,t:'4 góc trắng – hoàn thành tầng 1',time:'30 phút',goals:['Nhận ra 3 hướng của góc trắng','Chèn góc đúng bằng công thức ngắn'],
+  body:()=>LBL[1].body+bcards(B.corner),practice:['Hoàn thành tầng 1 (chữ thập + 4 góc) 5 lần','Thử dùng cả 3 công thức thay vì chỉ lặp R U R\' U\''],
+  quiz:()=>[...caseQs(B.corner,5,'alg',[...B.corner,...B.mid]),MC('Trước khi làm công thức, góc phải ở đâu?','Ngay trên vị trí đích, ở tầng trên',['Ở tầng giữa','Ở bất kỳ đâu','Đối diện vị trí đích'],'Xoay U để góc nằm trên đúng slot.'),MC('Lặp R U R\' U\' tối đa bao nhiêu lần để chèn được góc?','5',['2','3','10'],'Tối đa 5 lần (6 lần thì trở về như cũ).')]},
+ {lv:1,kid:'Tầng giữa: tìm viên cạnh <b>không có màu vàng</b> ở tầng trên. Xoay để nó đứng trên tâm cùng màu, trông như chữ T lộn ngược. Nhìn màu trên đầu viên đó: giống tâm bên phải thì đưa sang phải, giống tâm bên trái thì đưa sang trái.',t:'Tầng giữa',time:'30 phút',goals:['Chèn cạnh sang phải và sang trái','Gỡ cạnh bị kẹt sai chỗ'],
+  body:()=>LBL[2].body+bcards(B.mid),practice:['Hoàn thành 2 tầng 5 lần','Tập nhận biết trái/phải chỉ bằng màu trên của cạnh'],
+  quiz:()=>[...caseQs(B.mid,4,'alg',[...B.corner,...B.mid]),MC('Cạnh nào ở tầng trên KHÔNG dùng cho tầng giữa?','Cạnh có màu vàng',['Cạnh có màu đỏ','Cạnh có màu xanh lá','Cạnh có màu cam'],'Cạnh có vàng thuộc tầng cuối.'),MC('Cạnh bị kẹt sai ở tầng giữa thì làm gì?','Làm 1 lần công thức chèn để đẩy nó lên trên',['Tháo khối','Bỏ qua','Làm lại chữ thập'],'Đẩy lên tầng trên rồi chèn lại đúng.')]},
+ {lv:1,kid:`Lật khối cho <b>mặt vàng lên trên</b>. Tạo dấu cộng vàng bằng <b>F R U R' U' F'</b>. Sau đó dùng điệu nhảy <b>Sune</b> (7 bước: R U R' U R U2 R') để tô vàng cả mặt trên.`,t:'Mặt vàng',time:'40 phút',goals:['Tạo chữ thập vàng từ chấm, L, đường thẳng','Dùng Sune để hoàn thành mặt vàng'],
+  body:()=>LBL[3].body+bcards(B.yc)+LBL[4].body+bcards(B.yf),practice:['Làm mặt vàng 5 lần sau khi xong 2 tầng','Thuộc Sune: làm 20 lần liên tục cho trơn tay'],
+  quiz:()=>[...caseQs([...B.yc,...B.yf],6,'name'),MC('Công thức Sune là?',"R U R' U R U2 R'",["R U2 R' U' R U' R'","F R U R' U' F'","R U R' U'"],'Sune: R U R\' U R U2 R\'.'),MC('Có đúng 1 góc vàng ở trên: đặt nó ở đâu trước khi làm Sune?','Trước-trái',['Trước-phải','Sau-trái','Sau-phải'],'Góc vàng ở trước-trái rồi làm Sune.')]},
+ {lv:1,kid:'Gần xong rồi! Tìm 2 góc cùng màu đứng cạnh nhau – trông như <b>đôi đèn pha ô tô</b>. Đặt đèn pha ra phía sau rồi làm công thức. Cuối cùng đưa các cạnh vàng về nhà bằng Ua hoặc Ub.',t:'Hoàn thiện tầng cuối',time:'40 phút',goals:['Đặt góc vàng bằng công thức đèn pha','Đặt cạnh vàng bằng Ua/Ub'],
+  body:()=>LBL[5].body+LBL[6].body+bcards(B.ll),practice:['Giải trọn vẹn 3 lần có nhìn hướng dẫn','Giải 1 lần không nhìn'],
+  quiz:()=>[...caseQs(B.ll,5,'name'),MC('"Đèn pha" là gì?','2 góc cạnh nhau cùng màu trên 1 mặt bên',['2 cạnh cùng màu','Mặt vàng hoàn chỉnh','2 góc chéo nhau'],'Đèn pha = 2 góc kề cùng màu.'),MC('Có 1 mặt bên đã hoàn chỉnh, đặt nó ở đâu trước khi làm Ua/Ub?','Phía sau',['Phía trước','Bên phải','Bên trái'],'Mặt hoàn chỉnh để phía sau.')]},
+ {lv:1,kid:'Thử tự giải từ đầu đến cuối nhé! Daddy bấm giờ giúp nhé. Lần đầu chậm cũng không sao – mỗi lần giải xong là một lần giỏi hơn.',t:'Giải trọn vẹn – kiểm tra cấp 1',time:'Tự do',goals:['Giải khối từ trạng thái tráo không cần nhìn','Đạt 3 lượt dưới 3 phút'],
+  body:()=>`<p>Ôn lại 7 bước: chữ thập trắng → góc trắng → tầng giữa → chữ thập vàng → mặt vàng → góc vàng → cạnh vàng.</p><p>Vào tab <a href="#luyen-tap">Luyện tập</a>, tráo theo công thức tráo và bấm giờ. Mỗi lượt được ghi lại.</p>`,
+  practice:['Giải 10 lượt có bấm giờ','Ghi lại bước nào chậm nhất để ôn'],
+  challenge:{label:'Có ít nhất 3 lượt giải dưới 3:00',ok:()=>tsBelow(3,180000)},
+  quiz:()=>[MC('Thứ tự đúng của cách tầng là?','Chữ thập trắng → góc trắng → tầng giữa → tầng vàng',['Góc trắng → chữ thập → tầng vàng → tầng giữa','Tầng giữa → chữ thập → góc → vàng','Mặt vàng → mặt trắng → tầng giữa'],''),MC('Sau tầng giữa, bước tiếp theo là?','Chữ thập vàng',['Đặt góc vàng','Sune','Đặt cạnh vàng'],''),MC('Công thức chèn cạnh sang phải?',"U R U' R' U' F' U F",["U' L' U L U F U' F'","R U R'","F R U R' U' F'"],''),MC('Công thức tạo chữ thập vàng từ đường thẳng?',"F R U R' U' F'",["R U R' U R U2 R'","R U R' U'","F' U' F"],''),MC('Đặt cạnh vàng cần dùng?','Ua hoặc Ub',['Sune','Đèn pha','T perm'],'')]},
+ {lv:2,kid:'Chữ thường như <b>r</b> nghĩa là quay 2 lớp cùng lúc. <b>x, y, z</b> là xoay cả khối trong tay, không xoay lớp nào riêng.',t:'Ký hiệu nâng cao',time:'20 phút',goals:['Đọc lớp giữa M, E, S','Đọc xoay 2 lớp (r, u, f) và xoay cả khối x, y, z'],
+  body:()=>mvCards(['M','E','S','r','x','y','z'])+`<div class="note">r = R + M' (2 lớp bên phải). x xoay cả khối theo chiều R, y theo chiều U, z theo chiều F.</div>`,practice:['Làm M2 U M2 U2 M2 U M2 (H perm) chậm 5 lần','Tập M\' bằng ngón áp út phải đẩy lên'],
+  quiz:()=>[...moveQs(MV2,6),MC('r tương đương với?',"R M'",["R M","L M'","R2"],'r = R + M\'.'),MC('x xoay cả khối theo chiều của?','R',['L','U','F'],'x theo R, y theo U, z theo F.')]},
+ {lv:2,t:'F2L cơ bản – 4 cách chèn',time:'40 phút',goals:['Hiểu ý tưởng ghép cặp góc + cạnh','Thuộc 4 trường hợp cơ bản'],
+  body:()=>`<p>F2L ghép <b>góc trắng + cạnh tầng giữa</b> thành một cặp ở tầng trên, rồi chèn cả cặp vào khe (slot) cùng lúc – thay cho 2 bước góc trắng và tầng giữa.</p><div class="note">Tư duy: (1) tách nếu dính sai, (2) ghép thành cặp, (3) chèn. Màu xám là viên tầng cuối.</div>`+cards(sets.f2l.slice(0,4)),
+  practice:['Giải chữ thập, sau đó cố làm F2L bằng 4 trường hợp này','Chậm cũng được – mục tiêu là không làm hỏng cặp đã xong'],
+  quiz:()=>[...caseQs(sets.f2l.slice(0,4),6,'alg',sets.f2l.slice(0,8)),MC('F2L thay cho những bước nào của cách tầng?','Góc trắng + tầng giữa',['Chữ thập trắng','Mặt vàng','Đặt góc vàng'],''),MC('Có bao nhiêu trường hợp F2L chuẩn?','41',['4','21','57'],'41 trường hợp cho 1 slot.')]},
+ {lv:2,t:'F2L các trường hợp thường gặp',time:'2–3 buổi',goals:['Thuộc 10 trường hợp còn lại','Giải F2L không cần nhìn bảng'],
+  body:()=>cards(sets.f2l.slice(4)),practice:['Mỗi ngày: 15 lượt giải chỉ tới hết F2L','Dùng Trainer (tab Luyện tập) bộ F2L'],
+  quiz:()=>caseQs(sets.f2l.slice(4),8,'alg',sets.f2l)},
+ {lv:2,t:'2-look OLL (10 công thức)',time:'2 buổi',goals:['Định hướng cạnh vàng bằng 3 công thức','Định hướng góc vàng bằng 7 công thức'],
+  body:()=>grouped(sets.oll2),practice:['Học 3 công thức cạnh trước, rồi Sune/Antisune','Trainer: bộ 2-look OLL, chỉ case chưa thuộc'],
+  quiz:()=>caseQs(sets.oll2,8,'mix')},
+ {lv:2,t:'2-look PLL (6 công thức) – kiểm tra cấp 2',time:'2 buổi',goals:['Hoán vị góc: T perm, Y perm','Hoán vị cạnh: Ua, Ub, H, Z'],
+  body:()=>grouped(sets.pll2),practice:['Giải trọn vẹn bằng F2L + 4LLL','Theo dõi ao5 ở tab Luyện tập'],
+  challenge:{label:'ao5 dưới 60 giây',ok:()=>{const v=aoN(5);return v!=null&&v<=60000;}},
+  quiz:()=>caseQs(sets.pll2,8,'mix')},
+ {lv:3,t:'PLL: hoán vị cạnh & góc',time:'1–2 buổi',goals:['Ua, Ub, H, Z (chỉ cạnh)','Aa, Ab, E (chỉ góc)'],
+  body:()=>cards(grp(sets.pll,['Cạnh','Góc'])),practice:['Nhận diện bằng dải màu 2 bên','Trainer: Full PLL'],
+  quiz:()=>caseQs(grp(sets.pll,['Cạnh','Góc']),8,'mix')},
+ {lv:3,t:'PLL: T, F, J, R',time:'2 buổi',goals:['Thuộc 6 PLL đổi 2 góc kề'],
+  body:()=>cards(grp(sets.pll,['Kề'])),practice:['Tìm "đèn pha" và "khối 1×2" để nhận diện','Làm mỗi công thức 20 lần'],
+  quiz:()=>caseQs(grp(sets.pll,['Kề']),8,'mix')},
+ {lv:3,t:'PLL: G perm & đổi góc chéo',time:'3 buổi',goals:['Thuộc 4 G perm','Thuộc V, Y, Na, Nb'],
+  body:()=>cards(grp(sets.pll,['G','Chéo'])),practice:['G perm khó nhận nhất: tìm khối 1×2 và đèn pha','Ôn toàn bộ 21 PLL bằng Trainer'],
+  quiz:()=>caseQs(grp(sets.pll,['G','Chéo']),8,'mix')},
+ {lv:4,t:'OLL 1: chữ thập, T, P, C',time:'3 buổi',goals:['Các OLL có chữ thập (7) và góc đúng (2)','Nhóm T, P, C'],
+  body:()=>grouped(grp(sets.oll,['Chữ thập','Góc đúng','Chữ T','Chữ P','Chữ C'])),practice:['Học 3–4 công thức mỗi ngày','Trainer: Full OLL, chỉ case chưa thuộc'],
+  quiz:()=>caseQs(grp(sets.oll,['Chữ thập','Góc đúng','Chữ T','Chữ P','Chữ C']),8,'alg')},
+ {lv:4,t:'OLL 2: I, L, W, vuông, tia chớp',time:'4 buổi',goals:['Thuộc 20 OLL nhóm I, L, W, hình vuông, tia chớp'],
+  body:()=>grouped(grp(sets.oll,['Chữ I','Chữ L','Chữ W','Hình vuông','Tia chớp nhỏ','Tia chớp lớn'])),practice:['So sánh các cặp đối xứng (5–6, 7–8…)'],
+  quiz:()=>caseQs(grp(sets.oll,['Chữ I','Chữ L','Chữ W','Hình vuông','Tia chớp nhỏ','Tia chớp lớn']),8,'alg')},
+ {lv:4,t:'OLL 3: cá, mã, lệch, chấm',time:'4 buổi',goals:['Hoàn thành 57 OLL'],
+  body:()=>grouped(grp(sets.oll,['Con cá','Mã (Knight)','Lệch (Awkward)','Chấm'])),practice:['Nhóm chấm hiếm gặp: học cuối cùng'],
+  quiz:()=>caseQs(grp(sets.oll,['Con cá','Mã (Knight)','Lệch (Awkward)','Chấm']),8,'alg')},
+ {lv:5,t:'Kỹ thuật nâng cao – kiểm tra cuối khoá',time:'Liên tục',goals:['Lookahead, finger tricks, XCross, color neutral','Đạt ao5 dưới 30 giây'],
+  body:()=>`<div class="grid">${TIPS.map(([t,d])=>`<div class="card"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>`,practice:['Giải chậm có chủ đích: không dừng giữa các cặp F2L','Mỗi ngày 50 lượt bấm giờ'],
+  challenge:{label:'ao5 dưới 30 giây',ok:()=>{const v=aoN(5);return v!=null&&v<=30000;}},
+  quiz:()=>[MC('Lookahead là gì?','Vừa xoay cặp hiện tại vừa tìm cặp tiếp theo',['Xoay thật nhanh rồi dừng lại nhìn','Nhìn công thức trước khi giải','Xoay bằng một tay'],''),MC('XCross là?','Làm chữ thập kèm luôn 1 cặp F2L',['Chữ thập ở mặt trên','Chữ thập 2 màu','Bỏ qua chữ thập'],''),MC('Thời gian quan sát trước khi giải trong thi đấu WCA?','15 giây',['5 giây','30 giây','Không giới hạn'],''),MC('ao5 được tính thế nào?','Bỏ lượt nhanh nhất và chậm nhất, lấy trung bình 3 lượt giữa',['Trung bình cả 5 lượt','Lấy lượt nhanh nhất','Lấy lượt ở giữa'],''),MC('Chữ thập tốt nên làm trong khoảng bao nhiêu bước?','Tối đa 8',['15–20','Đúng 4','Không quan trọng'],''),MC('Color neutral nghĩa là?','Có thể bắt đầu chữ thập với nhiều màu',['Không nhìn màu khi giải','Giải bằng khối 1 màu','Chỉ dùng mặt trắng'],'')]},
+];
+const passed=n=>{const c=COURSE[n-1];return (store.course?.[n]||0)>=80&&(!c.challenge||store.ch?.[n]);};
+const unlocked=n=>n===1||store.free||passed(n-1);
+const kidName=()=>(Object.values(all.profiles).find(p=>p.kid)||{name:'bé'}).name;
+const LV=['','Người mới – cách tầng','F2L & 4LLL','Full PLL','Full OLL','Nâng cao'];
+const stars=p=>{const k=p==null?0:p>=100?3:p>=80?2:p>=60?1:0;return `<span class="stars" aria-label="${k} sao">${'★'.repeat(k)}<i>${'★'.repeat(3-k)}</i></span>`;};
+function family(){
+  const rows=Object.entries(all.profiles).map(([k,p])=>{const done=COURSE.filter((c,i)=>(p.course?.[i+1]||0)>=80&&(!c.challenge||p.ch?.[i+1])).length;
+    const st=Object.values(p.course||{}).reduce((s,v)=>s+(v>=100?3:v>=80?2:v>=60?1:0),0);const t=p.times.map(x=>x.t);
+    const a5=(()=>{const z=p.times.slice(-5).map(x=>x.t);if(z.length<5)return null;z.sort((a,b)=>a-b);return (z[1]+z[2]+z[3])/3;})();
+    return `<div class="fam ${k===all.active?'on':''}"><button data-who="${k}" class="${k===all.active?'got':''}">${esc(p.name)}</button>${p.kid?' <span class="tag">chế độ bé</span>':''}
+    <div class="fs"><div><b>${done}</b>bài đã qua</div><div><b class="sy">${st}★</b>sao</div><div><b>${fmtT(t.length?Math.min(...t):null)}</b>nhanh nhất</div><div><b>${fmtT(a5)}</b>ao5</div></div></div>`;}).join('');
+  return `<h2>Cả nhà cùng học</h2><p class="mute">Mỗi người có tiến độ, sao và thời gian riêng. Bấm tên để chuyển người học.</p><div class="famg">${rows}</div>
+  <details class="note"><summary><b>Cài đặt người học</b></summary>
+  <div class="row" style="margin-top:10px"><label class="row">Tên <input id="pName" value="${esc(store.name)}" maxlength="20" style="font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink);width:10em"></label>
+  <label class="row"><input type="checkbox" id="pKid" ${store.kid?'checked':''}> Chế độ bé (chữ to, xoay siêu chậm, test ngắn, tính sao)</label></div>
+  <div class="row" style="margin-top:10px"><button id="pAdd">+ Thêm người học</button>${Object.keys(all.profiles).length>1?`<button id="pDel">Xoá người này</button>`:''}</div></details>`;}
+function courseOverview(){return store.kid?kidHome():family()+courseList();}
+function courseList(){
+  const done=COURSE.filter((c,i)=>passed(i+1)).length;
+  let h=`<h2 style="margin-top:28px">Khoá học của ${esc(store.name)} – ${COURSE.length} bài</h2><p class="mute">Mỗi bài: mục tiêu → nội dung → luyện tập → test cuối buổi (đạt ≥ 80% để mở bài tiếp). Tiến độ lưu trên trình duyệt này.</p>
+  <div class="tag">${done}/${COURSE.length} bài đã qua</div><div class="meter" style="max-width:none"><i style="width:${done/COURSE.length*100}%"></i></div>
+  <label class="row" style="margin:12px 0"><input type="checkbox" id="freeMode" ${store.free?'checked':''}> Học tự do (mở khoá tất cả bài)</label>`;
+  for(let lv=1;lv<=5;lv++){if(store.kid&&lv===3)h+=`<details><summary class="tag" style="padding:12px 0;cursor:pointer">Cấp 3–5 (nâng cao, học sau khi xong cấp 1–2)</summary>`;h+=`<div class="level"><div class="n">${lv}</div><div><h3>${LV[lv]}</h3>`;
+    COURSE.forEach((c,i)=>{if(c.lv!==lv)return;const n=i+1,sc=store.course?.[n],u=unlocked(n),p=passed(n);
+      h+=`<a class="lesson ${u?'':'lock'}" href="#bai-${n}"><span class="ln">${p?'✓':u?n:'🔒'}</span><span><b>Bài ${n}. ${esc(c.t)}</b><br><span class="tag">${esc(c.time)}${sc!=null?` · ${stars(sc)} ${sc}%`:''}${c.challenge?' · có thử thách bấm giờ':''}</span></span></a>`;});
+    h+=`</div></div>`;}
+  if(store.kid)h+=`</details>`;
+  return h;
+}
+function lessonView(n){const c=COURSE[n-1];
+  if(!unlocked(n))return `<p><a href="#khoa-hoc">← Khoá học</a></p><h2>🔒 Bài ${n}. ${esc(c.t)}</h2><p>Hãy qua bài test của <a href="#bai-${n-1}">Bài ${n-1}</a> trước, hoặc bật "Học tự do" ở trang Khoá học.</p>`;
+  let chal='';if(c.challenge){const ok=c.challenge.ok();if(ok){store.ch=store.ch||{};store.ch[n]=true;save();}
+    const got=store.ch?.[n];chal=`<h2 style="margin-top:28px">Thử thách bấm giờ</h2><div class="note"><b>${esc(c.challenge.label)}</b> – ${got?'✓ Đã đạt':'Chưa đạt'}. Hiện tại: best ${fmtT(store.times.length?Math.min(...store.times.map(x=>x.t)):null)}, ao5 ${fmtT(aoN(5))}. <a href="#luyen-tap">Mở bấm giờ →</a></div>`;}
+  return `<p><a href="#khoa-hoc">← Khoá học</a> <span class="tag">· Cấp ${c.lv}: ${LV[c.lv]}</span></p>
+  <h2>Bài ${n}. ${esc(c.t)}</h2><p class="tag">Thời lượng gợi ý: ${esc(c.time)}</p>
+  ${c.kid?(store.kid?`<div class="kidbox">${c.kid}</div>`:`<details class="note"><summary><b>Giải thích cho ${esc(kidName())}</b> – lời dễ hiểu để kể lại cho con</summary><p style="margin-top:8px">${c.kid}</p></details>`):''}
+  <div class="note"><b>Mục tiêu</b><ul>${c.goals.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></div>
+  <h2 style="margin-top:24px">Nội dung</h2>${c.body()}
+  <h2 style="margin-top:28px">Luyện tập trong buổi</h2><ul>${c.practice.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>${chal}
+  <h2 style="margin-top:28px">Test cuối buổi</h2><div id="quiz" class="quiz">${quizIntro(n)}</div>
+  <div class="row" style="justify-content:space-between;margin-top:28px">${n>1?`<a href="#bai-${n-1}"><button>← Bài ${n-1}</button></a>`:'<span></span>'}${n<COURSE.length?`<a href="#bai-${n+1}"><button>Bài ${n+1} →</button></a>`:''}</div>`;
+}
+let qz=null;
+const quizIntro=n=>{const sc=store.course?.[n];return `<p>Kiểm tra nhận diện và công thức của bài. Cần đạt <b>≥ 80%</b>.${sc!=null?` Điểm cao nhất: <b>${sc}%</b>.`:''}</p><button class="pri" data-qstart="${n}">${sc!=null?'Làm lại test':'Bắt đầu test'}</button>`;};
+function drawQuiz(){const el=$('#quiz');if(!el||!qz)return;
+  if(qz.i>=qz.qs.length){const pct=Math.round(qz.score/qz.qs.length*100);store.course=store.course||{};store.course[qz.n]=Math.max(store.course[qz.n]||0,pct);markDay();
+    const c=COURSE[qz.n-1],ok=pct>=80,chOk=!c.challenge||store.ch?.[qz.n];
+    el.innerHTML=`<div class="bigstars">${stars(pct)}</div><div class="score ${ok?'pass':'fail'}">${qz.score}/${qz.qs.length} · ${pct}%</div><p>${store.kid?(ok?'Giỏi quá! ':'Cố lên, làm lại nhé – lần sau sẽ được nhiều sao hơn! '):''}${ok?(chOk?'Đạt! Bạn đã qua bài này.':'Đạt phần test. Hoàn thành thêm thử thách bấm giờ để qua bài.'):'Chưa đạt 80%. Xem lại nội dung và thử lại – câu hỏi sẽ đổi mỗi lần.'}</p>
+    <div class="row"><button data-qstart="${qz.n}">Làm lại</button>${ok&&qz.n<COURSE.length?`<a href="#bai-${qz.n+1}"><button class="pri">Bài tiếp →</button></a>`:''}</div>`;return;}
+  const q=qz.qs[qz.i],ans=qz.ans;
+  el.innerHTML=`<div class="tag">Câu ${qz.i+1}/${qz.qs.length} · đúng ${qz.score}</div><div class="meter" style="max-width:none;margin-bottom:12px"><i style="width:${qz.i/qz.qs.length*100}%"></i></div>
+  ${q.pic?`<div class="qpic">${q.pic}</div>`:''}<h3>${esc(q.q)}</h3>
+  <div class="opts">${q.opts.map((o,k)=>`<button data-qopt="${k}" class="opt ${ans==null?'':k===q.a?'ok':k===ans?'bad':''}" ${ans!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
+  ${ans!=null?`<p style="margin-top:10px"><b>${ans===q.a?(store.kid?'Đúng rồi, giỏi lắm!':'Chính xác!'):(store.kid?'Chưa đúng, không sao!':'Chưa đúng.')}</b> ${esc(q.why)}</p><button class="pri" data-qnext>${qz.i+1<qz.qs.length?'Câu tiếp →':'Xem kết quả'}</button>`:''}`;}
+function quizClick(b){
+  if(b.dataset.qstart){const n=+b.dataset.qstart;let qs=COURSE[n-1].quiz();if(store.kid)qs=shuffle(qs).slice(0,5);qz={n,qs,i:0,score:0,ans:null};drawQuiz();$('#quiz').scrollIntoView({block:'start'});return true;}
+  if(b.dataset.qopt&&qz&&qz.ans==null){qz.ans=+b.dataset.qopt;if(qz.ans===qz.qs[qz.i].a)qz.score++;drawQuiz();return true;}
+  if(b.dataset.qnext!=null&&qz){qz.i++;qz.ans=null;drawQuiz();return true;}
+  return false;}
+document.addEventListener('change',e=>{const id=e.target.id;
+  if(id==='freeMode'){store.free=e.target.checked;save();route();}
+  if(id==='who')switchTo(e.target.value);
+  if(id==='pName'){store.name=e.target.value.trim()||'Người học';save();drawTabs();route();}
+  if(id==='pKid'){store.kid=e.target.checked;store.speed=store.kid?0:2;save();applyKid();drawTabs();route();}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.who){switchTo(b.dataset.who);return;}
+  if(b.id==='pAdd'){const k='p'+Date.now();all.profiles[k]=blank('Người '+(Object.keys(all.profiles).length+1),false);switchTo(k);setTimeout(()=>{const i=$('#pName');if(i){i.closest('details').open=true;i.focus();i.select();}},50);}
+  if(b.id==='pDel'){if(b.dataset.c){delete all.profiles[all.active];switchTo(Object.keys(all.profiles)[0]);}else{b.dataset.c=1;b.textContent='Bấm lần nữa để xoá '+store.name;}}});
+
+// ---------- Ben's path: micro-lessons, follow-along, drills, game, badges, streak ----------
+const today=()=>new Date().toLocaleDateString('en-CA');
+function streak(p=store){const d=p.days||{};let n=0;const t=new Date();if(!d[today()])t.setDate(t.getDate()-1);
+  while(d[t.toLocaleDateString('en-CA')]){n++;t.setDate(t.getDate()-1);}return n;}
+function markDay(){store.days=store.days||{};store.days[today()]=1;store.maxStreak=Math.max(store.maxStreak||0,streak());save();}
+const U4=['','U','U2',"U'"],rU=()=>U4[Math.random()*4|0],rp=a=>a[Math.random()*a.length|0];
+const off=(s,f)=>s.some(st=>f(st.home)&&key(st.p,st.n)!==st.o);
+const isCorner=h=>Math.abs(h[0])+Math.abs(h[2])===2,isEdge=h=>Math.abs(h[0])+Math.abs(h[2])===1;
+const UA="R U' R U R U R U' R' U' R2",UB="R2 U R U R' U' R' U' R' U R'",HL="R' F R' B2 R F' R' B2 R2";
+const DRILL={
+ cross:{gen:()=>scramble(10),ok:()=>true},
+ corners:{pool:["R U R'","R U' R'","F' U' F","F' U F","L' U' L","L' U L","B U B'","B U' B'"],k:3,ok:s=>off(s,h=>h[1]===-1&&isCorner(h))},
+ middle:{pool:["U R U' R' U' F' U F","U' L' U L U F U' F'","U B U' B' U' R' U R","U L U' L' U' B' U B","U F U' F' U' L' U L","U' R' U R U B U' B'"],k:1,ok:s=>off(s,h=>h[1]===0&&isCorner(h))},
+ ycross:{pool:["F R U R' U' F'"],k:1,ok:s=>s.some(st=>st.c==='U'&&isEdge(st.home)&&st.n[1]!==1)},
+ yface:{pool:["R U R' U R U2 R'","R U2 R' U' R U' R'"],k:1,ok:s=>s.some(st=>st.c==='U'&&st.n[1]!==1)},
+ llc:{pool:[HL],k:1,ok:s=>U4.every(u=>{const t=apply(s.map(x=>({...x,p:x.p.slice(),n:x.n.slice()})),u);return off(t,h=>h[1]===1&&isCorner(h));})},
+ lle:{pool:[UA,UB],k:1,u:false,ok:s=>off(s,h=>h[1]===1&&isEdge(h))},
+};
+function genDrill(name){const d=DRILL[name];
+  for(let t=0;t<30;t++){let a;if(d.gen)a=d.gen();else{const parts=[];for(let i=0;i<d.k;i++){if(d.u!==false){const u=rU();if(u)parts.push(u);}parts.push(rp(d.pool));}a=parts.join(' ');}
+    if(d.ok(apply(solved(),a)))return a;}
+  return d.gen?d.gen():d.pool[0];}
+const KL=[
+ {t:'Gặp khối Rubik',say:'Khối Rubik có <b>6 mặt</b>, mỗi mặt một màu. Ô chính giữa mỗi mặt là <b>tâm</b> – tâm là "nhà" của màu đó và không bao giờ chạy đi đâu. Viên <b>cạnh</b> có 2 màu, viên <b>góc</b> có 3 màu. Thử xem: quay một mặt 4 lần, nó sẽ về y như cũ!',
+  follow:[['Quay 4 lần là về chỗ cũ','R R R R U U U U']],dad:'Cho Ben cầm khối, chỉ vào tâm, cạnh, góc và đố bé đếm (6 tâm, 12 cạnh, 8 góc). Trẻ 8 tuổi thường tập trung tốt khoảng 10–15 phút – dừng khi bé còn đang hào hứng.'},
+ {t:'Tên các mặt',say:'Mỗi mặt có một chữ cái: <b>R</b> mặt Phải, <b>L</b> mặt Trái, <b>U</b> mặt Trên, <b>D</b> mặt Dưới, <b>F</b> mặt Trước, <b>B</b> mặt Sau. Luôn cầm khối <b>vàng ở trên, xanh lá ở trước</b>.',
+  follow:[['Mỗi mặt quay 4 lần','R R R R L L L L F F F F D D D D']],game:['easy',5],dad:'Chơi "Daddy hô – Ben xoay": Daddy đọc R, U, L… Ben xoay trên khối thật. Sau đó đổi vai để Ben hô.'},
+ {t:'Dấu phẩy và số 2',say:'Có dấu phẩy như <b>R\'</b> nghĩa là quay <b>ngược lại</b>. Số 2 như <b>R2</b> là quay 2 lần. Câu thần chú: <b>R đẩy lên, R\' kéo xuống</b>.',
+  follow:[['Đi rồi quay về',"R R' U U' F F' R2 R2"]],game:['hard',5],dad:'Cho Ben nói to khi xoay ("phải đẩy lên", "phải kéo xuống"). Nói to giúp trẻ nhớ chiều xoay nhanh hơn.'},
+ {t:'Điệu nhảy R U R\' U\'',say:'Điệu nhảy 4 bước: <b>đẩy lên – trên sang trái – kéo xuống – trên sang phải</b>. Làm đủ <b>6 lần</b>, khối sẽ trở về như cũ – thần kỳ chưa!',
+  follow:[['Điệu nhảy 6 lần',"R U R' U' R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'"]],dad:'Đây là động tác dùng nhiều nhất cả khoá. Tập tới khi Ben làm 6 lần liền mà không nhìn màn hình.'},
+ {t:'Dấu cộng trắng',say:'Lật khối cho <b>tâm trắng lên trên</b>. Tìm 4 viên cạnh có màu trắng và đưa chúng lên quanh tâm trắng thành <b>dấu cộng</b>. Bước này không cần công thức – con tự nghĩ nhé!',
+  drill:'cross',solve:'lật khối cho tâm trắng lên trên và làm dấu cộng trắng (chưa cần khớp màu bên)',dad:'Để Ben tự mò. Chỉ gợi ý khi bé bí quá 2 phút. Mẹo: một cạnh trắng đang nằm ở tầng giữa thì xoay mặt bên để đưa nó lên.'},
+ {t:'Dấu cộng khớp nhà',say:'Mỗi viên cạnh trắng còn 1 màu nữa – màu đó phải <b>đứng trên tâm cùng màu</b>, như các bạn đứng đúng lớp. Nhìn từ mặt trắng, thứ tự các nhà là: <b>xanh lá – cam – xanh dương – đỏ</b>.',
+  drill:'cross',solve:'làm dấu cộng trắng mà màu bên của mỗi cạnh khớp với tâm bên',dad:'Nhắc Ben nhìn cả 2 màu của viên cạnh. Nếu bị lệch: đưa cạnh sai sang tầng đối diện (xoay mặt đó 2 lần), xoay tầng kia cho khớp tâm rồi đưa về.'},
+ {t:'Góc trắng: hướng phải & trước',say:'Lật khối cho <b>trắng xuống dưới</b>, vàng lên trên. Xoay mặt trên cho viên góc nằm <b>ngay trên nhà</b> của nó. Trắng hướng sang phải: <b>R U R\'</b>. Trắng hướng ra trước: <b>F\' U\' F</b>.',
+  pic:()=>bcards(B.corner.slice(0,2)),follow:[['Trắng hướng phải',"R U R'"],['Trắng hướng trước',"F' U' F"]],drill:'corners',solve:'đưa 4 góc trắng về nhà (giữ dấu cộng trắng ở dưới)',dad:'Nếu Ben lẫn trái/phải, cứ cho bé lặp điệu nhảy R U R\' U\' – tối đa 5 lần là góc vào đúng.'},
+ {t:'Góc trắng hướng lên',say:'Nếu màu trắng của góc <b>hướng lên trên</b>: làm <b>R U2 R\' U\' R U R\'</b>. Hoặc cứ lặp điệu nhảy R U R\' U\' đến khi góc vào chỗ.',
+  pic:()=>bcards(B.corner.slice(2)),follow:[['Trắng hướng lên',"R U2 R' U' R U R'"]],drill:'corners',solve:'hoàn thành tầng 1 (dấu cộng + 4 góc trắng)',dad:'Hoàn thành tầng 1 là cột mốc lớn – khen Ben thật nhiều! Cho bé chụp ảnh mặt trắng hoàn chỉnh.'},
+ {t:'Tầng giữa: sang phải',say:'Tìm viên cạnh ở tầng trên <b>không có màu vàng</b>. Xoay mặt trên cho nó đứng trên tâm cùng màu (giống chữ T lộn ngược). Nếu màu trên đầu nó giống tâm <b>bên phải</b>: làm công thức sang phải.',
+  pic:()=>bcards(B.mid.slice(0,1)),follow:[['Sang phải',"U R U' R' U' F' U F"]],dad:'Công thức 8 bước khá dài với trẻ. Chia đôi: "U R U\' R\'" (nửa đầu) rồi "U\' F\' U F" (nửa sau) – để Ben thuộc từng nửa.'},
+ {t:'Tầng giữa: sang trái',say:'Nếu màu trên đầu viên cạnh giống tâm <b>bên trái</b>: làm công thức sang trái – giống hệt sang phải nhưng như soi gương.',
+  pic:()=>bcards(B.mid.slice(1)),follow:[['Sang trái',"U' L' U L U F U' F'"]],drill:'middle',solve:'đưa các cạnh tầng giữa về đúng chỗ (giữ nguyên tầng trắng)',dad:'Nếu một cạnh bị kẹt sai ở tầng giữa: làm 1 lần công thức bất kỳ để đẩy nó lên trên rồi chèn lại.'},
+ {t:'Dấu cộng vàng',say:'Giờ mặt vàng ở trên. Nhìn hình trên mặt vàng: <b>chấm, chữ L, hay đường thẳng</b>. Làm <b>F R U R\' U\' F\'</b>: chấm → L → đường thẳng → dấu cộng. Chữ L đặt ở góc trên-trái, đường thẳng đặt nằm ngang.',
+  pic:()=>bcards(B.yc),follow:[['Dấu cộng vàng',"F R U R' U' F'"]],drill:'ycross',solve:'làm dấu cộng vàng trên mặt trên',dad:'Chỉ cho Ben nhìn 4 ô cạnh của mặt vàng, bỏ qua 4 góc – trẻ hay bị rối vì nhìn cả góc.'},
+ {t:'Sune – tô vàng cả mặt',say:'Điệu nhảy <b>Sune</b> 7 bước: <b>R U R\' U R U2 R\'</b>. Có 1 góc vàng ở trên: đặt nó ở <b>trước-trái</b> rồi làm Sune. Lặp lại đến khi cả mặt vàng.',
+  pic:()=>bcards(B.yf.slice(0,1)),follow:[['Sune',"R U R' U R U2 R'"]],drill:'yface',solve:'tô vàng cả mặt trên bằng Sune',dad:'Quy tắc đặt khối: 0 góc vàng → góc có vàng hướng sang trái đặt ở trước-trái; 2 góc → góc có vàng hướng ra trước đặt ở trước-trái.'},
+ {t:'Đôi đèn pha',say:'Tìm 2 góc <b>cùng màu đứng cạnh nhau</b> ở một mặt bên – trông như đôi đèn pha ô tô. Đặt đèn pha ra <b>phía sau</b> rồi làm công thức. Không có đèn pha? Làm 1 lần là sẽ có.',
+  pic:()=>bcards(B.ll.slice(0,1)),follow:[['Đổi góc',HL]],drill:'llc',solve:'đưa 4 góc vàng về đúng nhà (xoay mặt trên cho khớp)',dad:'Công thức này có B2 (xoay mặt sau) – trẻ hay xoay nhầm. Cho Ben xoay chậm, Daddy kiểm tra ở bước B2.'},
+ {t:'Cạnh vàng về nhà',say:'Bước cuối! Đặt mặt bên đã hoàn chỉnh ra <b>phía sau</b>. 3 cạnh còn lại xoay vòng: dùng <b>Ua</b> hoặc <b>Ub</b>. Không có mặt nào hoàn chỉnh thì làm Ua 1 lần rồi làm lại.',
+  follow:[['Ua',UA],['Ub',UB]],drill:'lle',solve:'đưa các cạnh vàng về nhà – khối sẽ được giải xong!',dad:'Ua và Ub chỉ khác chiều: hãy để Ben thử một cái, nếu sai chiều thì làm lại lần nữa là xong.'},
+ {t:'Giải trọn khối!',say:'Con đã học đủ 7 bước rồi! Giờ hãy <b>tự giải từ đầu đến cuối</b> và bấm giờ ở tab Luyện tập. Lần đầu chậm cũng không sao – mỗi lần giải xong là một lần giỏi hơn.',
+  timer:true,dad:'Ăn mừng thật to khi Ben giải được lần đầu! Sau đó mỗi ngày vài lượt bấm giờ, và thi xem ai cải thiện nhiều hơn trong tuần.'},
+];
+const klP=n=>{store.kl=store.kl||{};return store.kl[n]=store.kl[n]||{fs:{},d:0};};
+function klPassed(n,p=store){const l=KL[n-1],x=(p.kl||{})[n]||{fs:{},d:0};
+  return (!l.follow||l.follow.every((_,k)=>x.fs&&x.fs[k]))&&(!l.drill||x.d>=3)&&(!l.game||((p.game||{})[l.game[0]]||0)>=l.game[1])&&(!l.timer||p.times.length>0);}
+const klUnlocked=n=>n===1||store.free||klPassed(n-1);
+const BADGES=[['Bước đầu tiên',p=>klPassed(1,p)],['Thuộc tên các mặt',p=>klPassed(3,p)],['Thợ dấu cộng',p=>klPassed(6,p)],['Bậc thầy tầng 1',p=>klPassed(8,p)],['Xong 2 tầng',p=>klPassed(10,p)],['Mặt trời vàng',p=>klPassed(12,p)],['Giải được Rubik!',p=>klPassed(15,p)],
+ ['Thần đoán động tác',p=>Math.max((p.game||{}).easy||0,(p.game||{}).hard||0)>=15],['Chăm chỉ 3 ngày',p=>(p.maxStreak||0)>=3],['Chăm chỉ 7 ngày',p=>(p.maxStreak||0)>=7],['Dưới 5 phút',p=>p.times.some(x=>x.t<300000)],['Dưới 2 phút',p=>p.times.some(x=>x.t<120000)]];
+const medal=on=>`<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="${on?'#ffd500':'var(--line)'}" stroke="${on?'#f5a400':'var(--gray)'}" stroke-width="4"/><path d="M30 14l4.7 9.6 10.6 1.5-7.7 7.5 1.8 10.5L30 38.1l-9.4 5 1.8-10.5-7.7-7.5 10.6-1.5z" fill="${on?'#fff':'var(--bg)'}"/></svg>`;
+const dots=(k,n)=>`<div class="dots">${Array.from({length:n},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}<span class="tag">${Math.min(k,n)}/${n} lần</span></div>`;
+function kidHome(){
+  const done=KL.filter((l,i)=>klPassed(i+1)).length,got=BADGES.filter(b=>b[1](store)).length;
+  return family()+`<h2 style="margin-top:28px">Hành trình của ${esc(store.name)}</h2>
+  <div class="kstats"><div><b>${streak()}</b>ngày liên tiếp</div><div><b>${done}/${KL.length}</b>bài nhỏ</div><div><b>${got}/${BADGES.length}</b>huy hiệu</div></div>
+  <p class="mute">Mỗi ngày khoảng 10 phút: làm 1 bài nhỏ hoặc chơi 1 ván Đoán động tác là giữ được chuỗi ngày.</p>
+  <div class="path">${KL.map((l,i)=>{const n=i+1,p=klPassed(n),u=klUnlocked(n);return `<a class="node ${p?'ok':u?'now':'lock'}" href="#be-${n}"><span class="ln">${p?'★':u?n:'🔒'}</span><span><b>${esc(l.t)}</b>${u&&!p?'<br><span class="tag">Học bài này</span>':''}</span></a>`;}).join('')}</div>
+  <p style="margin-top:14px"><a href="#tro-choi"><button class="pri">Chơi Đoán động tác</button></a></p>
+  <h2 style="margin-top:28px">Huy hiệu</h2><div class="badges">${BADGES.map(([t,f])=>{const on=f(store);return `<div class="badge ${on?'on':''}">${medal(on)}<span>${esc(t)}</span></div>`;}).join('')}</div>
+  <details style="margin-top:24px"><summary class="tag" style="padding:12px 0;cursor:pointer">Khoá học đầy đủ 19 bài (giống Daddy)</summary>${courseList()}</details>`;
+}
+function kidLessonView(n){const l=KL[n-1];
+  if(!klUnlocked(n))return `<p><a href="#khoa-hoc">← Hành trình</a></p><h2>🔒 ${esc(l.t)}</h2><p>Làm xong <a href="#be-${n-1}">bài nhỏ ${n-1}</a> trước nhé!</p>`;
+  const p=klP(n),g=store.game||{};
+  return `<p><a href="#khoa-hoc">← Hành trình</a></p><h2>Bài nhỏ ${n}/${KL.length}: ${esc(l.t)}</h2>
+  <div class="kidbox">${l.say}</div>${l.pic?l.pic():''}
+  ${l.follow?`<h2 style="margin-top:22px">Xem & làm theo</h2><p>Cầm khối thật: <b>vàng trên, xanh lá trước</b>. Mỗi lần con xoay xong 1 bước thì bấm <b>"Con làm xong"</b>.</p>
+   <div class="row">${l.follow.map(([t],k)=>`<button class="${p.fs[k]?'got':'pri'}" data-kf="${n}-${k}">${p.fs[k]?'✓ ':'▶ '}${esc(t)}</button>`).join('')}</div>`:''}
+  ${l.drill?`<h2 style="margin-top:22px">Tự luyện</h2><p>App đọc cho con các bước tráo khối, rồi con tự ${esc(l.solve)}. Làm đủ 3 lần nhé!</p>${dots(p.d,3)}<div id="drill"><button class="pri" data-kd="${n}">Lấy bài tráo mới</button></div>`:''}
+  ${l.game?`<h2 style="margin-top:22px">Thử thách</h2><p>Chơi Đoán động tác mức <b>${l.game[0]==='easy'?'Dễ':'Khó'}</b>, được ít nhất <b>${l.game[1]} điểm</b>. Kỷ lục của con: <b>${g[l.game[0]]||0}</b>.</p><a href="#tro-choi"><button>Chơi ngay</button></a>`:''}
+  ${l.timer?`<h2 style="margin-top:22px">Thử thách</h2><p>Giải trọn khối và bấm giờ ít nhất 1 lần. ${store.times.length?`<b>Đã có ${store.times.length} lượt ✓</b>`:''}</p><a href="#luyen-tap"><button>Mở bấm giờ</button></a>`:''}
+  ${klPassed(n)?`<div class="kidbox" style="text-align:center"><div class="bigstars">${stars(100)}</div><b>Xong bài này rồi, giỏi quá!</b></div>`:''}
+  <details class="note"><summary><b>Mẹo cho Daddy</b></summary><p style="margin-top:8px">${l.dad}</p></details>
+  <div class="row" style="justify-content:space-between;margin-top:24px">${n>1?`<a href="#be-${n-1}"><button>← Bài ${n-1}</button></a>`:'<span></span>'}${n<KL.length?`<a href="#be-${n+1}"><button class="${klPassed(n)?'pri':''}">Bài ${n+1} →</button></a>`:''}</div>`;
+}
+// ---------- game ----------
+function gameView(){
+  const rec=Object.values(all.profiles).map(p=>`${esc(p.name)}: Dễ <b>${(p.game||{}).easy||0}</b> · Khó <b>${(p.game||{}).hard||0}</b>`).join('<br>');
+  return `<h2>Đoán động tác</h2><p class="mute">Khối đã giải vừa xoay 1 động tác. Đoán đúng càng nhiều càng tốt trong 60 giây!</p>
+  <div class="seg"><button data-lvl="easy" class="got">Dễ: R L U D F B</button><button data-lvl="hard">Khó: có ' và 2</button></div>
+  <div class="quiz" id="game"><p>Kỷ lục cả nhà:<br>${rec}</p><p>Người chơi: <b>${esc(store.name)}</b></p><button class="pri" id="gStart">Bắt đầu!</button></div>`;
+}
+function initGame(){let lvl='easy',score=0,end=0,iv=0,last='',busy=false;
+  document.querySelectorAll('[data-lvl]').forEach(b=>b.onclick=()=>{lvl=b.dataset.lvl;document.querySelectorAll('[data-lvl]').forEach(x=>x.classList.toggle('got',x===b));});
+  const pool=()=>lvl==='easy'?['R','L','U','D','F','B']:MV1;
+  const el=$('#game');
+  const ask=()=>{let m;do{m=rp(pool());}while(m===last);last=m;const opts=shuffle([m,...pickN(pool().filter(x=>x!==m),3)]);
+    el.innerHTML=`<div class="row" style="justify-content:space-between"><b class="gsc">Điểm: ${score}</b><b id="gT" class="gsc"></b></div><div class="meter" style="max-width:none"><i id="gB"></i></div>
+    <div class="qpic">${iso(apply(solved(),m),'full')}</div><div class="opts g2">${opts.map(o=>`<button class="opt" data-g="${o}">${esc(o)}</button>`).join('')}</div>`;
+    tick();el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(busy)return;busy=true;const ok=b.dataset.g===m;if(ok)score++;
+      b.classList.add(ok?'ok':'bad');if(!ok)el.querySelector(`[data-g="${CSS.escape(m)}"]`).classList.add('ok');setTimeout(()=>{busy=false;if(performance.now()<end)ask();},ok?250:900);});};
+  const tick=()=>{const left=Math.max(0,end-performance.now());const T=$('#gT'),B=$('#gB');if(T)T.textContent=Math.ceil(left/1000)+' giây';if(B)B.style.width=(left/600)+'%';if(left<=0)finish();};
+  const finish=()=>{clearInterval(iv);if(!$('#game'))return;store.game=store.game||{};const best=store.game[lvl]||0,nb=score>best;store.game[lvl]=Math.max(best,score);markDay();
+    el.innerHTML=`<div class="bigstars">${stars(score>=15?100:score>=8?80:score>=3?60:0)}</div><div class="score pass">${score} điểm</div><p>${nb?'<b>Kỷ lục mới!</b> ':''}Kỷ lục mức ${lvl==='easy'?'Dễ':'Khó'}: ${store.game[lvl]}</p><button class="pri" id="gStart">Chơi lại</button>`;$('#gStart').onclick=start;};
+  const start=()=>{score=0;busy=false;end=performance.now()+60000;clearInterval(iv);iv=setInterval(()=>{if(!$('#game')){clearInterval(iv);return;}tick();},250);ask();};
+  $('#gStart').onclick=start;}
+// ---------- kid clicks ----------
+function kidClick(b){
+  if(b.dataset.kf){const [n,k]=b.dataset.kf.split('-').map(Number);const [t,a]=KL[n-1].follow[k];
+    openPlayer(a,t,'full',true,{follow:true,onDone:()=>{klP(n).fs[k]=true;save();markDay();route();}});return true;}
+  if(b.dataset.kd){const n=+b.dataset.kd,l=KL[n-1],a=genDrill(l.drill);
+    const intro=l.drill==='cross'?'Cầm khối vàng trên, xanh lá trước và tráo theo các bước.':'Giữ nguyên phần con đã giải (trắng ở dưới, vàng trên, xanh lá trước) và tráo theo các bước.';
+    $('#drill').innerHTML=`<p class="tag">${intro}</p>`;
+    openPlayer(a,'Tráo khối – hình xám chỉ để xem hướng xoay','gray',true,{follow:true,onDone:()=>{const d=$('#drill');if(d)d.innerHTML=`<div class="kidbox">Bây giờ con hãy <b>${esc(l.solve)}</b>. Xong thì bấm nút nhé!</div><div class="row"><button class="pri" data-kdone="${n}">Con giải xong rồi! ✓</button><button data-kd="${n}">Lấy bài tráo khác</button></div>`;}});return true;}
+  if(b.dataset.kdone){const n=+b.dataset.kdone;klP(n).d++;save();markDay();route();return true;}
+  return false;}
+
+// ---------- router ----------
+const tabs=$('#tabs');
+const drawTabs=()=>{tabs.innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('')+`<label class="who"><span class="tag">Người học</span><select id="who" aria-label="Người học">${Object.entries(all.profiles).map(([k,p])=>`<option value="${k}" ${k===all.active?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;};drawTabs();
+function switchTo(k){all.active=k;store=all.profiles[k];save();applyKid();drawTabs();route();}
+let cur='';
+function route(){const h=location.hash.slice(1);const lm=h.match(/^bai-(\d+)$/),km=h.match(/^be-(\d+)$/);const k=(lm&&COURSE[lm[1]-1])||(km&&KL[km[1]-1])?'khoa-hoc':VIEWS[h]?h:'khoa-hoc';cur=lm||km?h:k;
+  for(const a of tabs.querySelectorAll('a'))a.classList.toggle('on',a.dataset.k===k);
+  $('#main').innerHTML=lm&&COURSE[lm[1]-1]?lessonView(+lm[1]):km&&KL[km[1]-1]?kidLessonView(+km[1]):VIEWS[k][1]();qz=null;if(k==='luyen-tap')initPractice();if(k==='tro-choi')initGame();
+  const on=tabs.querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});}
+window.addEventListener('hashchange',()=>{route();$('#tabs').scrollIntoView({behavior:'auto'});});
+// ---------- 3D renderer: smooth layer turns + direction arrows ----------
+const NEG=new Set(['R','U','F','r','u','f','x','y','z','S']);
+const AX={R:0,L:0,M:0,r:0,l:0,x:0,U:1,D:1,E:1,u:1,d:1,y:1,F:2,B:2,S:2,f:2,b:2,z:2};
+function rotV(v,ax,t){const c=Math.cos(t),s=Math.sin(t),[x,y,z]=v;
+  return ax===0?[x,y*c-z*s,y*s+z*c]:ax===1?[x*c+z*s,y,-x*s+z*c]:[x*c-y*s,x*s+y*c,z];}
+const moveAngle=(base,q)=>(NEG.has(base)?-1:1)*q*Math.PI/2; // q: +1,+2,-1
+const PJ=v=>[(v[0]-v[2])*25.98,((v[0]+v[2])*0.5-v[1])*30];
+const VD=[0.577,0.577,0.577];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+const TAN=n=>n[0]?[[0,1,0],[0,0,1]]:n[1]?[[1,0,0],[0,0,1]]:[[1,0,0],[0,1,0]];
+const DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const LIGHT=[0.35,0.85,0.4];
+function iso3(s,mode,anim,arrow){
+  const ax=anim?AX[anim.base]:0,pred=anim?MOVES[anim.base][2]:null,ang=anim?anim.angle:0;
+  const stk={};for(const st of s){const c=add(st.p,st.n,-0.5).map(Math.round);stk[c.join()+'|'+st.n.join()]=st;}
+  const moving=c=>anim&&pred(c[ax]);
+  const items=[];
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){if(!x&&!y&&!z)continue;const c=[x,y,z],mv=moving(c);
+    for(const d of DIRS){const nb=add(c,d);if(Math.max(...nb.map(Math.abs))<=1&&!(nb.every(v=>v===0))&&moving(nb)===mv)continue;
+      const st=stk[c.join()+'|'+d.join()];
+      const R=v=>mv?rotV(v,ax,ang):v;const n=R(d);if(dot(n,VD)<=0.001)continue;
+      const fc=R(add(c,d,0.5));const [t1,t2]=TAN(d);
+      const quad=k=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>pt(PJ(R(add(add(add(c,d,0.5+(k?0.01:0)),t1,a*(k?0.43:0.5)),t2,b*(k?0.43:0.5)))))).join(' ');
+      const sh=Math.max(0,0.14-0.14*Math.max(0,dot(n,LIGHT)));
+      let h=`<polygon points="${quad(0)}" fill="var(--body)" stroke="var(--body)" stroke-width="1.5" stroke-linejoin="round"/>`;
+      if(st){const col=stColor(st,mode);h+=`<polygon points="${quad(1)}" fill="${col}" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/>`;}
+      if(sh>0.01)h+=`<polygon points="${quad(0)}" fill="#000" fill-opacity="${sh.toFixed(2)}"/>`;
+      items.push([dot(fc,VD),h]);}}
+  items.sort((a,b)=>a[0]-b[0]);
+  let o=items.map(i=>i[1]).join('');
+  if(arrow)o+=arrowSVG(arrow.base,arrow.q);
+  return `<svg viewBox="-118 -122 236 244" role="img" aria-label="Khối Rubik 3D">${o}</svg>`;
+}
+function arrowSVG(base,q){
+  const ax=AX[base],pred=MOVES[base][2];
+  const layers=[-1,0,1].filter(v=>pred(v));const plane=layers.reduce((a,b)=>a+b,0)/layers.length;
+  const sign=(NEG.has(base)?-1:1)*(q<0?-1:1);
+  const r=2.05,N=72,pts=[];
+  for(let k=0;k<N;k++){const t=sign*k*2*Math.PI/N;let v=[0,0,0];v[ax]=plane;
+    const a=(ax+1)%3,b=(ax+2)%3;const base0=[0,0,0];base0[a]=1;const u=rotV(base0,ax,t);v[a]=u[a]*r;v[b]=u[b]*r;pts.push(v);}
+  const vis=pts.map(v=>dot(v,VD)>0.25);let st=vis.findIndex((x,i)=>x&&!vis[(i-1+N)%N]);if(st<0)return '';
+  const run=[];for(let i=0;i<N&&vis[(st+i)%N];i++)run.push(pts[(st+i)%N]);
+  const trim=Math.max(1,Math.round(run.length*0.12)),seg=run.slice(trim,run.length-trim);if(seg.length<3)return '';
+  const P2=seg.map(PJ);const d='M'+P2.map(pt).join(' L');
+  const [x1,y1]=P2[P2.length-2],[x2,y2]=P2[P2.length-1];const L=Math.hypot(x2-x1,y2-y1)||1,ux=(x2-x1)/L,uy=(y2-y1)/L;
+  const hx=x2+ux*10,hy=y2+uy*10;const head=`${hx.toFixed(1)},${hy.toFixed(1)} ${(x2-uy*9).toFixed(1)},${(y2+ux*9).toFixed(1)} ${(x2+uy*9).toFixed(1)},${(y2-ux*9).toFixed(1)}`;
+  const lab=Math.abs(q)===2?`<text x="${(hx+ux*14).toFixed(1)}" y="${(hy+uy*14+5).toFixed(1)}" text-anchor="middle" font-weight="800" font-size="15" fill="var(--arrow)" stroke="var(--bg)" stroke-width="4" paint-order="stroke">×2</text>`:'';
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="var(--bg)" stroke-width="9"/><path d="${d}" stroke="var(--arrow)" stroke-width="5"/></g><polygon points="${head}" fill="var(--arrow)" stroke="var(--bg)" stroke-width="2.5" stroke-linejoin="round"/>${lab}`;
+}
+const qOf=t=>t.times===3?-1:t.times;
+// ---------- player ----------
+const sheet=$('#sheet');let pl=null;
+const SPEED={0:1800,1:800,2:420,3:220};const GAP={0:700,1:300,2:120,3:80};
+let speed=2;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function openPlayer(alg,name,mode,fromSolved,opt={}){
+  const toks=parse(alg);const start=fromSolved?solved():stateOf(alg);
+  pl={toks,i:0,start,s:clone(start),name,mode:mode||'full',auto:false,busy:false,follow:!!opt.follow,onDone:opt.onDone};
+  sheet.innerHTML=`<div class="row" style="justify-content:space-between;max-width:640px;margin:0 auto"><h3>${esc(name)}</h3><button id="plX" aria-label="Đóng">✕ Đóng</button></div>
+  <div class="pv"><div id="pv3"></div><div id="pvT"></div></div><div class="toks" id="pvK"></div>
+  ${pl.follow?`<div class="row" style="justify-content:center"><button id="plP" aria-label="Lùi 1 bước">◀ Lùi</button><button id="plF" class="pri big">Con làm xong ✓</button></div>`:''}<div class="row" style="justify-content:center;${pl.follow?'display:none':''}"><button id="plR" aria-label="Về đầu">⏮</button><button id="plP" aria-label="Lùi 1 bước">◀</button><button id="plA" class="pri">▶ Chạy</button><button id="plN" aria-label="Tiến 1 bước">▶</button>
+  <select id="plS" aria-label="Tốc độ"><option value="0">Siêu chậm</option><option value="1">Chậm</option><option value="2">Vừa</option><option value="3">Nhanh</option></select></div>
+  <p class="nkbig" id="pvNk"></p><p class="tag" id="pvL" style="text-align:center;margin:8px auto 0"></p>`;
+  speed=store.speed!=null&&SPEED[store.speed]!=null?store.speed:2;
+  $('#plS').value=String(speed);$('#plS').onchange=e=>{speed=+e.target.value;store.speed=speed;save();};
+  drawPlayer();sheet.classList.add('open');
+}
+const clone=s=>s.map(st=>({...st,p:st.p.slice(),n:st.n.slice()}));
+const tmode=()=>pl.mode==='oll'?'oll':pl.mode==='gray'?'gray':'full', imode=()=>pl.mode==='oll'?'full':pl.mode;
+function drawPlayer(anim){
+  const nx=pl.toks[pl.i];
+  $('#pv3').innerHTML=iso3(pl.s,imode(),anim,anim?{base:anim.base,q:anim.q}:nx?{base:nx.base,q:qOf(nx)}:null);
+  if(!anim){$('#pvT').innerHTML=top(pl.s,tmode());
+    $('#pvK').innerHTML=pl.toks.map((t,k)=>`<span class="${k<pl.i?'done':k===pl.i?'cur':''}">${esc(t.tok)}</span>`).join('');
+    $('#pvL').textContent=`Bước ${pl.i}/${pl.toks.length}`+(pl.i===pl.toks.length?' · Hoàn thành ✓':nx?' · theo mũi tên hồng':'');
+    $('#plA').textContent=pl.auto?'⏸ Dừng':'▶ Chạy';const Fb=$('#plF');if(Fb)Fb.textContent=pl.i>=pl.toks.length?'Hoàn thành! Tiếp tục →':'Con làm xong ✓';$('#pvNk').innerHTML=nx?`<b>${esc(nx.tok)}</b> · ${esc(nick(nx.tok))}`:'Xong rồi! ✓';}
+}
+function animate(base,q,done){
+  const total=moveAngle(base,q),dur=RM?0:SPEED[speed]*(Math.abs(q)===2?1.5:1),t0=performance.now();
+  pl.busy=true;
+  const fin=()=>{turn(pl.s,base,((q%4)+4)%4);pl.busy=false;done();};
+  if(!dur){fin();return;}
+  const f=now=>{if(!pl||!pl.busy)return;let t=Math.min(1,(now-t0)/dur);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    drawPlayer({base,q,angle:total*e});if(t<1)requestAnimationFrame(f);else fin();};
+  requestAnimationFrame(f);
+}
+function stepF(then){if(pl.i>=pl.toks.length){pl.auto=false;drawPlayer();return;}const t=pl.toks[pl.i];
+  animate(t.base,qOf(t),()=>{pl.i++;drawPlayer();then&&then();});}
+function stepB(){if(pl.i<=0)return;const t=pl.toks[pl.i-1];animate(t.base,-qOf(t),()=>{pl.i--;drawPlayer();});}
+function autoRun(){if(!pl||!pl.auto)return;if(pl.i>=pl.toks.length){pl.auto=false;drawPlayer();return;}stepF(()=>setTimeout(autoRun,RM?500:GAP[speed]));}
+sheet.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!pl||!id)return;
+  if(id==='plX'){pl.auto=false;pl.busy=false;sheet.classList.remove('open');return;}
+  if(id==='plA'){if(pl.auto){pl.auto=false;drawPlayer();}else{if(pl.i>=pl.toks.length){pl.i=0;pl.s=clone(pl.start);}pl.auto=true;drawPlayer();if(!pl.busy)autoRun();}return;}
+  if(id==='plF'){if(pl.busy)return;if(pl.i>=pl.toks.length){sheet.classList.remove('open');const f=pl.onDone;pl=null;f&&f();}else stepF();return;}
+  if(pl.busy)return;pl.auto=false;
+  if(id==='plR'){pl.i=0;pl.s=clone(pl.start);drawPlayer();}
+  if(id==='plP')stepB();if(id==='plN')stepF();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open')){if(pl){pl.auto=false;pl.busy=false;}sheet.classList.remove('open');}});
+
+// ---------- global clicks ----------
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(quizClick(b)||kidClick(b))return;
+  if(b.dataset.play){const c=allCases.find(x=>x.id===b.dataset.play);openPlayer(c.alg,c.name,c.mode);}
+  else if(b.dataset.alg){openPlayer(b.dataset.alg,b.dataset.alg,'full',b.dataset.from==='solved');}
+  else if(b.dataset.learn){const id=b.dataset.learn;store.learned[id]=!store.learned[id];save();const on=store.learned[id];b.classList.toggle('got',on);b.setAttribute('aria-pressed',on);b.textContent=on?(id.startsWith('lbl')?'✓ Đã nắm':'✓ Đã thuộc'):(id.startsWith('lbl')?'Đánh dấu đã nắm':'Đánh dấu đã thuộc');}
+  else if(b.dataset.seg){const p=b.parentElement;for(const x of p.children){x.classList.toggle('got',x===b);$('#'+x.dataset.seg).hidden=x!==b;}}
+});
+// ---------- practice ----------
+function scramble(n=20){const F='RLUDFB',ax={R:0,L:0,U:1,D:1,F:2,B:2};const out=[];let last='',prev='';
+  while(out.length<n){const f=F[Math.random()*6|0];if(f===last)continue;if(ax[f]===ax[last]&&ax[f]===ax[prev]&&f===prev)continue;if(ax[f]===ax[last]&&f<last)continue;
+    out.push(f+["","'","2"][Math.random()*3|0]);prev=last;last=f;}return out.join(' ');}
+const fmtT=ms=>ms==null?'–':ms===Infinity?'DNF':(ms/1000).toFixed(2);
+function aoN(n){const t=store.times.slice(-n).map(x=>x.t);if(t.length<n)return null;t.sort((a,b)=>a-b);const mid=t.slice(1,-1);return mid.reduce((a,b)=>a+b,0)/mid.length;}
+let fc=solved();
+function initPractice(){
+  let scr=scramble(),state='idle',t0=0,raf=0,holdT=0;
+  const tm=$('#tm'),showScr=()=>$('#scr').textContent=scr;
+  const stats=()=>{const t=store.times.map(x=>x.t);$('#sB').textContent=fmtT(t.length?Math.min(...t):null);$('#s5').textContent=fmtT(aoN(5));$('#s12').textContent=fmtT(aoN(12));
+    $('#times').innerHTML=store.times.slice(-30).reverse().map(x=>`<span>${fmtT(x.t)}</span>`).join('')||'<span class="tag">Chưa có lượt nào</span>';};
+  showScr();stats();
+  const down=()=>{if(state==='run'){state='idle';cancelAnimationFrame(raf);const t=performance.now()-t0;tm.textContent=fmtT(t);store.times.push({t:Math.round(t),s:scr});markDay();store.times=store.times.slice(-200);save();stats();scr=scramble();showScr();return;}
+    if(state==='idle'){state='hold';tm.className='timer hold';holdT=setTimeout(()=>{if(state==='hold'){state='ready';tm.className='timer ready';tm.textContent='0.00';}},300);}};
+  const up=()=>{clearTimeout(holdT);if(state==='ready'){state='run';tm.className='timer';t0=performance.now();const f=()=>{tm.textContent=fmtT(performance.now()-t0);raf=requestAnimationFrame(f);};f();}else if(state==='hold'){state='idle';tm.className='timer';}};
+  tm.addEventListener('pointerdown',e=>{e.preventDefault();down();});tm.addEventListener('pointerup',up);tm.addEventListener('pointercancel',up);
+  document.onkeydown=e=>{if(cur!=='luyen-tap'||e.code!=='Space'||e.repeat)return;e.preventDefault();down();};
+  document.onkeyup=e=>{if(cur!=='luyen-tap'||e.code!=='Space')return;e.preventDefault();up();};
+  $('#newScr').onclick=()=>{scr=scramble();showScr();};
+  $('#delLast').onclick=()=>{store.times.pop();save();stats();};
+  const ca=$('#clrAll');ca.onclick=()=>{if(ca.dataset.c){store.times=[];save();stats();ca.textContent='Xoá tất cả';delete ca.dataset.c;}else{ca.dataset.c=1;ca.textContent='Bấm lần nữa để xoá';setTimeout(()=>{ca.textContent='Xoá tất cả';delete ca.dataset.c;},3000);}};
+  // trainer
+  let tc=null;
+  const next=()=>{let list=sets[$('#trSet').value];if($('#trNew').checked){const f=list.filter(c=>!store.learned[c.id]);if(f.length)list=f;}
+    let c;do{c=list[Math.random()*list.length|0];}while(list.length>1&&c===tc);tc=c;
+    const aufs=c.view==='top'?['','U','U2',"U'"]:[''];const a=aufs[Math.random()*aufs.length|0];
+    const s=apply(stateOf(c.alg),a);$('#trPic').innerHTML=c.view==='iso'?iso(s,c.mode):top(s,c.mode);
+    $('#trAns').innerHTML=`<b>${esc(c.name)}</b>${a?` <span class="tag">(chỉnh ${esc(inverse(a))} trước)</span>`:''}<br>${esc(c.alg)}`;$('#trAns').hidden=true;};
+  $('#trShow').onclick=()=>{$('#trAns').hidden=false;};$('#trNext').onclick=next;$('#trSet').onchange=next;$('#trNew').onchange=next;next();
+  const fcDraw=()=>{$('#fcIso').innerHTML=iso(fc,'full');$('#fcTop').innerHTML=top(fc,'full');};fcDraw();
+  document.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{apply(fc,b.dataset.fc);fcDraw();});
+  $('#fcScr').onclick=()=>{fc=apply(solved(),scramble());fcDraw();};$('#fcReset').onclick=()=>{fc=solved();fcDraw();};
+}
+// ---------- hero ----------
+{const hc=$('#heroCube');const demo=parse("R U R' U' R' F R2 U' R' U' R U R' F'");let hs=solved(),hi=0;
+ const still=()=>hc.innerHTML=iso3(hs,'full');still();
+ if(!RM){const loop=()=>{const m=demo[hi%demo.length];const q=qOf(m),tot=moveAngle(m.base,q),t0=performance.now(),dur=Math.abs(q)===2?900:600;
+   const f=now=>{const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;hc.innerHTML=iso3(hs,'full',{base:m.base,angle:tot*e});
+     if(t<1)requestAnimationFrame(f);else{turn(hs,m.base,((q%4)+4)%4);hi++;still();setTimeout(loop,hi%demo.length?150:1500);}};requestAnimationFrame(f);};
+  setTimeout(loop,800);}}
+route();
+}
+
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}</script>
+</body>
+</html>
