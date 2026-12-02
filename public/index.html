@@ -142,7 +142,7 @@ kbd{font:inherit;font-weight:600;background:var(--card);border:1px solid var(--l
  <div>
   <h1>Giải Rubik 3×3 theo CFOP, từ người mới đến nâng cao</h1>
   <p class="mute">Cross → F2L → OLL → PLL. Mỗi hình minh hoạ được tính bằng mô phỏng khối thật, bấm <b>▶ Xem</b> để xem công thức chạy từng bước.</p>
-  <div class="row"><a href="#bai-1"><button class="pri">Bắt đầu Bài 1</button></a><a href="#khoa-hoc"><button>Xem khoá học</button></a></div>
+  <div class="row"><a href="#khoa-hoc"><button class="pri">Bắt đầu học</button></a><a href="#luyen-tap"><button>Bấm giờ</button></a></div>
  </div>
  <div id="heroCube" class="cube" aria-label="Khối Rubik minh hoạ"></div>
 </div></header>
@@ -275,11 +275,13 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GRAY='var(--gray)';
 const blank=(name,kid)=>({name,kid,learned:{},times:[],course:{},ch:{},free:false,speed:kid?0:2});
-let all={active:'p1',profiles:{p1:blank('Daddy',false),p2:blank('Ben',true)}};
+let all={active:'p2',profiles:{p2:blank('Ben',true)}};
 try{const v2=JSON.parse(localStorage.getItem('rubik-cfop-v2'));if(v2&&v2.profiles)all=v2;
   else{const v=JSON.parse(localStorage.getItem('rubik-cfop-v1'));if(v)Object.assign(all.profiles.p1,v);}}catch(e){}
 for(const k in all.profiles)all.profiles[k]=Object.assign(blank('',false),all.profiles[k]);
 for(const p of Object.values(all.profiles)){if(p.name==='Bố')p.name='Daddy';if(p.name==='Bé')p.name='Ben';}
+// chỉ còn Ben học (Daddy học cùng Ben)
+if(all.profiles.p1&&all.profiles.p2&&!all.profiles.p1.kid){all.deleted=Object.assign({},all.deleted,{p1:Date.now()});delete all.profiles.p1;all.active='p2';}
 if(!all.profiles[all.active])all.active=Object.keys(all.profiles)[0];
 let store=all.profiles[all.active];
 const localSave=()=>{try{localStorage.setItem('rubik-cfop-v2',JSON.stringify(all));}catch(e){}};
@@ -551,8 +553,9 @@ function family(){
     const a5=(()=>{const z=p.times.slice(-5).map(x=>x.t);if(z.length<5)return null;z.sort((a,b)=>a-b);return (z[1]+z[2]+z[3])/3;})();
     return `<div class="fam ${k===all.active?'on':''}"><button data-who="${k}" class="${k===all.active?'got':''}">${esc(p.name)}</button>${p.kid?' <span class="tag">chế độ bé</span>':''}
     <div class="fs"><div><b>${done}</b>bài đã qua</div><div><b class="sy">${st}★</b>sao</div><div><b>${fmtT(t.length?Math.min(...t):null)}</b>nhanh nhất</div><div><b>${fmtT(a5)}</b>ao5</div></div></div>`;}).join('');
-  return `<h2>Cả nhà cùng học</h2><p class="mute">Mỗi người có tiến độ, sao và thời gian riêng. Bấm tên để chuyển người học. <span class="tag" id="syncSt"></span></p><div class="famg">${rows}</div>
-  <details class="note"><summary><b>Cài đặt người học</b></summary>
+  const one=Object.keys(all.profiles).length<2;
+  return `${one?`<p class="tag" style="margin:0"><span id="syncSt"></span></p>`:`<h2>Cả nhà cùng học</h2><p class="mute">Mỗi người có tiến độ, sao và thời gian riêng. Bấm tên để chuyển người học. <span class="tag" id="syncSt"></span></p><div class="famg">${rows}</div>`}
+  <details class="note"><summary><b>Cài đặt</b></summary>
   <div class="row" style="margin-top:10px"><label class="row">Tên <input id="pName" value="${esc(store.name)}" maxlength="20" style="font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink);width:10em"></label>
   <label class="row"><input type="checkbox" id="pKid" ${store.kid?'checked':''}> Chế độ bé (chữ to, xoay siêu chậm, test ngắn, tính sao)</label></div>
   <h3 style="margin-top:16px">Sao lưu thủ công (không bắt buộc)</h3><p class="tag">Bản cài trên tên miền riêng tự động lưu lên mạng. Chỉ cần dùng mục này khi muốn giữ thêm một bản riêng.</p>
@@ -931,7 +934,7 @@ function kidFaces(){return store.kid&&!lpassed('cf',1)?'RLUF':'RLUDFB';}
 
 // ---------- router ----------
 const tabs=$('#tabs');
-const drawTabs=()=>{tabs.innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('')+`<label class="who"><span class="tag">Người học</span><select id="who" aria-label="Người học">${Object.entries(all.profiles).map(([k,p])=>`<option value="${k}" ${k===all.active?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;};drawTabs();
+const drawTabs=()=>{tabs.innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('')+(Object.keys(all.profiles).length<2?'':`<label class="who"><span class="tag">Người học</span><select id="who" aria-label="Người học">${Object.entries(all.profiles).map(([k,p])=>`<option value="${k}" ${k===all.active?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`);};drawTabs();
 function switchTo(k){all.active=k;store=all.profiles[k];localSave();applyKid();drawTabs();route();}
 let cur='';
 function route(){const h=location.hash.slice(1);const lm=h.match(/^bai-(\d+)$/),km=h.match(/^(be|cf)-(\d+)$/);const kok=km&&PATHS[km[1]].list[km[2]-1];const k=(lm&&COURSE[lm[1]-1])||kok||h==='on-tap'?'khoa-hoc':VIEWS[h]?h:'khoa-hoc';cur=lm||kok||h==='on-tap'?h:k;
