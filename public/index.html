@@ -69,6 +69,16 @@ nav.tabs a.on{background:var(--ink);color:var(--bg)}
 .opts.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.g2 .opt{text-align:center;font-size:22px;font-weight:700}
 .gsc{font-size:20px}
 button.big{font-size:20px;min-height:56px;padding:0 24px}
+.plan{background:var(--card);border-radius:20px;padding:16px;margin:14px 0;max-width:640px}
+.pitem{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:56px}
+.pitem .ck{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font-weight:800;color:#fff}
+.pitem.ok .ck{background:var(--acc);border-color:var(--acc)}.pitem.ok b{opacity:.6}
+.pitem .go{font-weight:700;color:var(--acc);white-space:nowrap}
+.phase{margin:18px 0 4px;color:var(--acc)}
+.chart{width:100%;max-width:560px;height:auto;display:block;background:var(--card);border-radius:16px}
+.kidbox .say{margin-top:10px;display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:15px}
+.goal svg{width:100%;max-width:220px;height:auto;display:block;margin:0 auto}
+.timer.small{font-size:56px;padding:18px 0;max-width:420px}
 html.kid body{font-size:18px}
 html.kid button,html.kid select{min-height:52px;font-size:18px;border-radius:16px}
 html.kid .opt{font-size:20px;padding:14px 16px}
@@ -631,39 +641,169 @@ const KL=[
  {t:'Giải trọn khối!',say:'Con đã học đủ 7 bước rồi! Giờ hãy <b>tự giải từ đầu đến cuối</b> và bấm giờ ở tab Luyện tập. Lần đầu chậm cũng không sao – mỗi lần giải xong là một lần giỏi hơn.',
   timer:true,dad:'Ăn mừng thật to khi Ben giải được lần đầu! Sau đó mỗi ngày vài lượt bấm giờ, và thi xem ai cải thiện nhiều hơn trong tuần.'},
 ];
-const klP=n=>{store.kl=store.kl||{};return store.kl[n]=store.kl[n]||{fs:{},d:0};};
-function klPassed(n,p=store){const l=KL[n-1],x=(p.kl||{})[n]||{fs:{},d:0};
-  return (!l.follow||l.follow.every((_,k)=>x.fs&&x.fs[k]))&&(!l.drill||x.d>=3)&&(!l.game||((p.game||{})[l.game[0]]||0)>=l.game[1])&&(!l.timer||p.times.length>0);}
-const klUnlocked=n=>n===1||store.free||klPassed(n-1);
-const BADGES=[['Bước đầu tiên',p=>klPassed(1,p)],['Thuộc tên các mặt',p=>klPassed(3,p)],['Thợ dấu cộng',p=>klPassed(6,p)],['Bậc thầy tầng 1',p=>klPassed(8,p)],['Xong 2 tầng',p=>klPassed(10,p)],['Mặt trời vàng',p=>klPassed(12,p)],['Giải được Rubik!',p=>klPassed(15,p)],
- ['Thần đoán động tác',p=>Math.max((p.game||{}).easy||0,(p.game||{}).hard||0)>=15],['Chăm chỉ 3 ngày',p=>(p.maxStreak||0)>=3],['Chăm chỉ 7 ngày',p=>(p.maxStreak||0)>=7],['Dưới 5 phút',p=>p.times.some(x=>x.t<300000)],['Dưới 2 phút',p=>p.times.some(x=>x.t<120000)]];
+// ---- thêm bài tập cho lộ trình CFOP của bé ----
+const O2=Object.fromEntries(OLL2.corner.map(([n,a])=>[n,a]));
+const HP="R2 U2 R U2 R2 U2 R2 U2 R U2 R2";
+const inv=a=>inverse(a);
+const slotOff=s=>off(s,h=>h[0]===1&&h[2]===1&&h[1]<1);
+const f2lPool=ix=>ix.map(i=>inv(sets.f2l[i].alg));
+Object.assign(DRILL,{
+ ycL:{pool:["F R U R' U' F'","f R U R' U' f'"],k:1,ok:DRILL.ycross.ok},
+ oll4:{pool:[O2['Sune'],O2['Antisune'],O2['H'],O2['Pi']],k:1,ok:DRILL.yface.ok},
+ oll7:{pool:OLL2.corner.map(x=>x[1]),k:1,ok:DRILL.yface.ok},
+ pllT:{pool:[P.T.alg],k:1,ok:DRILL.llc.ok},
+ pllTY:{pool:[P.T.alg,P.Y.alg],k:1,ok:DRILL.llc.ok},
+ pllE:{pool:[UA,UB,HP,P.Z.alg],k:1,u:false,ok:DRILL.lle.ok},
+ f2lA:{pool:f2lPool([0,1,2,3]),k:1,ok:slotOff},
+ f2lB:{pool:f2lPool([0,1,6,7]),k:1,ok:slotOff},
+ f2lC:{pool:f2lPool([4,5,8,9]),k:1,ok:slotOff},
+ f2lD:{pool:f2lPool([10,11,12,13]),k:1,ok:slotOff},
+ f2l4:{gen:()=>{const p=[];for(let i=0;i<2;i++){p.push(rp(['','y','y2',"y'"]));p.push(rU());p.push(inv(rp(sets.f2l).alg));}return p.filter(Boolean).join(' ');},ok:s=>off(s,h=>h[1]<1&&isCorner(h))},
+});
+// phần đã giải cần giữ (để vẽ hình "khi xong khối trông thế này")
+const KEEP={cross:st=>st.home[1]===-1&&!isCorner(st.home),corners:st=>st.home[1]===-1,middle:st=>st.home[1]<1,f2l:st=>st.home[1]<1,all:()=>true};
+const DKEEP={cross:'cross',corners:'corners',middle:'middle',ycross:'all',ycL:'all',yface:'all',oll4:'all',oll7:'all',llc:'all',pllT:'all',pllTY:'all',lle:'all',pllE:'all',f2lA:'f2l',f2lB:'f2l',f2lC:'f2l',f2lD:'f2l',f2l4:'f2l'};
+const DGOAL={cross:'dấu cộng trắng',corners:'tầng trắng',middle:'2 tầng dưới',ycross:'dấu cộng vàng',ycL:'dấu cộng vàng',yface:'mặt vàng',oll4:'mặt vàng',oll7:'mặt vàng',llc:'4 góc vàng',pllT:'4 góc vàng',pllTY:'4 góc vàng',lle:'cả khối',pllE:'cả khối',f2lA:'2 tầng dưới',f2lB:'2 tầng dưới',f2lC:'2 tầng dưới',f2lD:'2 tầng dưới',f2l4:'2 tầng dưới'};
+function goalPic(d){const k=KEEP[DKEEP[d]];if(DKEEP[d]==='cross')return iso(apply(solved(),'x2'),k)+'<p class="tag" style="text-align:center">Hình lật ngược để thấy mặt trắng</p>';
+  if(DKEEP[d]==='all')return top(solved(),'full');return iso(solved(),k);}
+// ---- lộ trình "Lên CFOP" cho bé đã giải được theo tầng ----
+const QQ=(list,n,ask,pool)=>()=>caseQs(list,n,ask,pool||list);
+const KC=[
+ {ph:'Giải nhanh hơn',t:'Dấu cộng ở mặt đáy',say:'Người giải nhanh làm dấu cộng trắng <b>ở mặt dưới</b>, không lật khối. Lúc đầu khó vì không nhìn thấy mặt trắng – con hãy nhìn các mặt bên để tìm viên cạnh trắng. Lợi ích: làm xong dấu cộng là con nhìn thấy ngay các viên cho bước tiếp theo.',
+  tip:'Tập chậm thôi. Nếu bí, lật lên xem một chút rồi lật lại – dần dần con sẽ không cần lật nữa.',drill:'cross',solve:'làm dấu cộng trắng ở mặt dưới, không lật khối',
+  quiz:()=>[MC('Vì sao nên làm dấu cộng ở mặt đáy?','Để nhìn thấy ngay các viên cho bước tiếp theo',['Vì mặt đáy dễ xoay hơn','Vì luật bắt buộc','Để khối đẹp hơn'],''),MC('Dấu cộng đúng khi nào?','Trắng ở đáy và màu bên khớp tâm',['Chỉ cần 4 ô trắng','Cần cả 4 góc trắng','Khi mặt trên vàng'],''),MC('Nhìn từ mặt trắng, sau xanh lá là màu nào?','Cam',['Đỏ','Xanh dương','Vàng'],'Xanh lá – cam – xanh dương – đỏ.')]},
+ {ph:'Giải nhanh hơn',t:'Nghĩ trước khi xoay',say:'Trước khi giải, con có <b>15 giây để quan sát</b>. Hãy tìm cả 4 cạnh trắng và nghĩ đường đi cho chúng. Mục tiêu: làm dấu cộng trong <b>8 bước hoặc ít hơn</b>. Đếm thử xem con dùng bao nhiêu bước!',
+  tip:'Mẹo: tìm 2 cạnh trắng dễ nhất trước, đưa chúng xuống cùng lúc.',drill:'cross',solve:'quan sát 15 giây rồi làm dấu cộng ở đáy, đếm số bước',
+  quiz:()=>[MC('Khi thi đấu, được quan sát bao lâu trước khi giải?','15 giây',['5 giây','1 phút','Không được xem'],''),MC('Dấu cộng tốt nên trong bao nhiêu bước?','8 bước hoặc ít hơn',['20 bước','Đúng 4 bước','Càng nhiều càng tốt'],'')]},
+ {ph:'Giải nhanh hơn',t:'Ngón tay nhanh',say:'Dùng <b>ngón trỏ</b> để đẩy mặt trên (U), dùng <b>cổ tay</b> để xoay mặt phải (R) – không cần đổi tay cầm. Tập điệu nhảy <b>R U R\' U\'</b> thật đều. Thử thách: làm <b>6 lần liên tục dưới 12 giây</b>.',
+  tip:'Đừng xoay mạnh – xoay nhẹ và đều nhanh hơn xoay mạnh rồi bị kẹt.',follow:[['Điệu nhảy 6 lần',"R U R' U' R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'"]],sexy:12000},
+ {ph:'Giải nhanh hơn',t:'Xoay đều, không dừng',say:'Xoay <b>chậm mà đều</b> nhanh hơn xoay vội rồi dừng lại tìm. Khi đang làm một bước, mắt con đã tìm viên tiếp theo. Bây giờ hãy giải trọn <b>5 lượt có bấm giờ</b>.',
+  tip:'Ghi nhớ thời gian trung bình 5 lượt (ao5) hôm nay – ngày mai thử phá kỷ lục!',solves:5},
+ {ph:'Tầng cuối 4 bước',t:'Dấu cộng vàng nhanh',say:'Con đã biết <b>F R U R\' U\' F\'</b>. Thêm công thức <b>f R U R\' U\' f\'</b> (chữ f nhỏ = xoay 2 lớp trước): khi thấy <b>chữ L</b> (đặt ở góc trên-trái) làm 1 lần là ra dấu cộng ngay.',
+  tip:'Chữ L phải nằm ở góc trên-trái (phía sau và bên trái).',pic:()=>cards(sets.oll2.slice(0,3)),follow:[['Chữ L',"f R U R' U' f'"]],drill:'ycL',solve:'làm dấu cộng vàng chỉ với 1 công thức',quiz:QQ(sets.oll2.slice(0,3),4,'name')},
+ {ph:'Tầng cuối 4 bước',t:'Antisune',say:'<b>Antisune</b> là Sune chạy ngược: <b>R U2 R\' U\' R U\' R\'</b>. Khi có 1 góc vàng ở trên, xem các góc kia: nếu vàng hướng ra trước thì dùng Sune, nếu không thì Antisune.',
+  tip:'Sune: R U R\' U R U2 R\'. Antisune: R U2 R\' U\' R U\' R\'.',pic:()=>cards(sets.oll2.slice(3,5)),follow:[['Antisune',O2['Antisune']]],drill:'yface',solve:'tô vàng mặt trên bằng Sune hoặc Antisune',quiz:QQ(sets.oll2.slice(3,5),4,'name',sets.oll2.slice(3))},
+ {ph:'Tầng cuối 4 bước',t:'H và Pi',say:'Khi không có góc vàng nào ở trên: <b>H</b> (2 cặp vàng đối diện ở 2 bên) và <b>Pi</b> (vàng ở 2 bên và ở phía sau/trước). Mỗi cái 1 công thức là xong mặt vàng.',
+  tip:'H: đặt sao cho vàng ở hai bên trái-phải. Pi: đặt sao cho 2 ô vàng cùng phía nằm bên trái.',pic:()=>cards(sets.oll2.slice(5,7)),follow:[['H',O2['H']],['Pi',O2['Pi']]],drill:'oll4',solve:'tô vàng mặt trên bằng 1 công thức',quiz:QQ(sets.oll2.slice(3,7),5,'name')},
+ {ph:'Tầng cuối 4 bước',t:'Đèn xe, chữ T, nơ',say:'3 trường hợp còn lại có 2 góc vàng ở trên: <b>Đèn xe (U)</b>, <b>chữ T</b> và <b>nơ (L)</b>. Học xong là con làm vàng mặt trên chỉ bằng 1 công thức trong mọi trường hợp!',
+  tip:'Học từng cái, mỗi cái làm 10 lần trước khi sang cái kế.',pic:()=>cards(sets.oll2.slice(7)),follow:[['Đèn xe',O2['Headlights (U)']],['Chữ T',O2['T']],['Nơ',O2['Bowtie (L)']]],drill:'oll7',solve:'tô vàng mặt trên bằng 1 công thức',quiz:QQ(sets.oll2.slice(3),6,'name')},
+ {ph:'Tầng cuối 4 bước',t:'T perm – đổi 2 góc',say:'Khi thấy <b>đôi đèn pha</b>, thay công thức cũ bằng <b>T perm</b> nhanh hơn. Đặt đèn pha ở <b>bên trái</b> rồi làm.',
+  tip:'T perm bắt đầu bằng điệu nhảy R U R\' U\' – con đã thuộc rồi!',pic:()=>cards([P.T]),follow:[['T perm',P.T.alg]],drill:'pllT',solve:'đặt đúng 4 góc vàng bằng T perm'},
+ {ph:'Tầng cuối 4 bước',t:'Y perm – góc chéo',say:'Khi <b>không có đèn pha</b> nào: 2 góc chéo nhau cần đổi chỗ. Dùng <b>Y perm</b> là xong 1 lần.',
+  tip:'Không có đèn pha ở cả 4 mặt bên thì chắc chắn là Y perm.',pic:()=>cards([P.Y]),follow:[['Y perm',P.Y.alg]],drill:'pllTY',solve:'đặt đúng 4 góc vàng bằng T hoặc Y perm',quiz:QQ(sets.pll2.slice(0,2),4,'name',sets.pll2)},
+ {ph:'Tầng cuối 4 bước',t:'Cạnh: H và Z perm',say:'Con đã biết Ua và Ub. Thêm <b>H perm</b> (đổi 2 cặp cạnh đối diện) và <b>Z perm</b> (đổi 2 cặp cạnh kề nhau).',
+  tip:'H perm: '+HP+'. Z perm dùng lớp giữa M – xoay bằng ngón áp út.',pic:()=>cards(sets.pll2.slice(2)),follow:[['H perm',HP],['Z perm',P.Z.alg]],drill:'pllE',solve:'đặt đúng các cạnh vàng',quiz:QQ(sets.pll2.slice(2),5,'name')},
+ {ph:'Tầng cuối 4 bước',t:'Giải với tầng cuối 4 bước',say:'Giờ giải trọn khối và dùng các công thức mới cho tầng cuối. Bấm giờ <b>5 lượt</b> – xem con nhanh hơn trước bao nhiêu!',tip:'So sánh ao5 với lần trước ở biểu đồ trên trang chính.',solves:5},
+ {ph:'F2L – ghép cặp',t:'Ghép cặp là gì?',say:'<b>F2L</b>: thay vì làm góc trắng rồi mới làm cạnh giữa, con <b>ghép góc và cạnh thành một cặp</b> ở tầng trên rồi đưa cả cặp vào khe cùng lúc. Nhanh hơn rất nhiều! Hai cách chèn cơ bản: <b>R U R\'</b> và <b>F\' U\' F</b>.',
+  tip:'Màu xám trong hình là các viên tầng trên – không quan trọng ở bước này.',pic:()=>cards(sets.f2l.slice(0,4)),follow:[['Chèn phải',sets.f2l[2].alg],['Chèn trước',sets.f2l[3].alg]],drill:'f2lA',solve:'ghép cặp và chèn vào khe trước-phải',quiz:QQ(sets.f2l.slice(0,4),4,'alg')},
+ {ph:'F2L – ghép cặp',t:'Cặp bị tách',say:'Khi góc và cạnh <b>dính sai</b> hoặc ở xa nhau: trước tiên <b>tách</b> chúng ra, <b>ghép</b> lại cho đúng, rồi <b>chèn</b>.',tip:'Nhớ 3 chữ: Tách – Ghép – Chèn.',
+  pic:()=>cards([0,1,6,7].map(i=>sets.f2l[i])),follow:[['Tách cặp 1',sets.f2l[6].alg],['Tách cặp 2',sets.f2l[7].alg]],drill:'f2lB',solve:'ghép cặp và chèn vào khe trước-phải',quiz:QQ([0,1,6,7].map(i=>sets.f2l[i]),4,'alg')},
+ {ph:'F2L – ghép cặp',t:'Trắng hướng lên trên',say:'Khi màu trắng của góc <b>hướng lên trên</b>, cần xoay U2 để tách trước khi ghép.',tip:'Thấy trắng hướng lên: nghĩ ngay đến U2.',
+  pic:()=>cards([4,5,8,9].map(i=>sets.f2l[i])),follow:[['Trắng lên 1',sets.f2l[4].alg],['Trắng lên 2',sets.f2l[5].alg]],drill:'f2lC',solve:'ghép cặp và chèn vào khe trước-phải',quiz:QQ([4,5,8,9].map(i=>sets.f2l[i]),4,'alg')},
+ {ph:'F2L – ghép cặp',t:'Viên bị kẹt trong khe',say:'Nếu góc hoặc cạnh đã nằm <b>trong khe</b> nhưng sai: đưa nó lên tầng trên trước (làm 1 lần R U R\' hoặc tương tự), rồi ghép như bình thường.',tip:'Viên kẹt trong khe: "kéo lên trước, ghép sau".',
+  pic:()=>cards([10,11,12,13].map(i=>sets.f2l[i])),follow:[['Góc trong khe',sets.f2l[11].alg],['Cạnh trong khe',sets.f2l[12].alg]],drill:'f2lD',solve:'đưa cặp vào khe trước-phải',quiz:QQ([10,11,12,13].map(i=>sets.f2l[i]),4,'alg')},
+ {ph:'F2L – ghép cặp',t:'Đủ 4 khe',say:'Làm cả 4 khe: <b>xoay cả khối (y)</b> để đưa khe cần làm ra phía trước-phải, rồi ghép và chèn. Bài tráo hôm nay làm rối 2 khe.',tip:'Chọn cặp dễ nhất để làm trước.',drill:'f2l4',solve:'hoàn thành 2 tầng dưới bằng ghép cặp',quiz:QQ(sets.f2l,5,'alg')},
+ {ph:'F2L – ghép cặp',t:'Giải CFOP trọn vẹn!',say:'Dấu cộng ở đáy → F2L → tầng cuối 4 bước. Đây chính là <b>CFOP</b> – cách các cao thủ giải! Bấm giờ <b>5 lượt</b> để hoàn thành.',tip:'Tiếp theo: học Full PLL ở khoá học đầy đủ (bài 13–15).',solves:5},
+];
+// ---- tiến độ chung cho 2 lộ trình ----
+const PATHS={be:{list:KL,key:'kl',name:'Cách tầng'},cf:{list:KC,key:'kc',name:'Lên CFOP'}};
+const lp=(pk,n)=>{const k=PATHS[pk].key;store[k]=store[k]||{};return store[k][n]=store[k][n]||{fs:{},d:0};};
+function lpassed(pk,n,p=store){const l=PATHS[pk].list[n-1],x=((p[PATHS[pk].key])||{})[n]||{fs:{},d:0};
+  return (!l.follow||l.follow.every((_,k)=>x.fs&&x.fs[k]))&&(!l.drill||x.d>=3)&&(!l.game||((p.game||{})[l.game[0]]||0)>=l.game[1])&&(!l.timer||p.times.length>0)
+    &&(!l.quiz||(x.q||0)>=80)&&(!l.sexy||(p.sexyBest||1e9)<=l.sexy)&&(!l.solves||((p.nSolves||0)-(x.t0??1e9))>=l.solves);}
+const klPassed=(n,p)=>lpassed('be',n,p);
+const lunlocked=(pk,n)=>n===1||store.free||lpassed(pk,n-1);
+const BADGES=[['Bước đầu tiên',p=>lpassed('be',1,p)],['Thợ dấu cộng',p=>lpassed('be',6,p)],['Bậc thầy tầng 1',p=>lpassed('be',8,p)],['Giải được Rubik!',p=>p.lblDone||lpassed('be',15,p)],
+ ['Dấu cộng ở đáy',p=>lpassed('cf',2,p)],['Ngón tay thần tốc',p=>(p.sexyBest||1e9)<=12000],['Mặt vàng 1 lần',p=>lpassed('cf',8,p)],['Tầng cuối 4 bước',p=>lpassed('cf',12,p)],['Thợ ghép cặp',p=>lpassed('cf',17,p)],['Cao thủ CFOP',p=>lpassed('cf',18,p)],
+ ['Thần đoán động tác',p=>Math.max((p.game||{}).easy||0,(p.game||{}).hard||0)>=15],['Chăm chỉ 3 ngày',p=>(p.maxStreak||0)>=3],['Chăm chỉ 7 ngày',p=>(p.maxStreak||0)>=7],['Chăm chỉ 30 ngày',p=>(p.maxStreak||0)>=30],
+ ['Dưới 2 phút',p=>p.times.some(x=>x.t<120000)],['Dưới 1 phút',p=>p.times.some(x=>x.t<60000)],['Dưới 40 giây',p=>p.times.some(x=>x.t<40000)]];
 const medal=on=>`<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="${on?'#ffd500':'var(--line)'}" stroke="${on?'#f5a400':'var(--gray)'}" stroke-width="4"/><path d="M30 14l4.7 9.6 10.6 1.5-7.7 7.5 1.8 10.5L30 38.1l-9.4 5 1.8-10.5-7.7-7.5 10.6-1.5z" fill="${on?'#fff':'var(--bg)'}"/></svg>`;
 const dots=(k,n)=>`<div class="dots">${Array.from({length:n},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}<span class="tag">${Math.min(k,n)}/${n} lần</span></div>`;
+// ---- đọc to cho bé ----
+function speak(html){try{const t=html.replace(/<[^>]+>/g,'').replace(/\bR'/g,'R phẩy').replace(/\bU'/g,'U phẩy').replace(/\bF'/g,'F phẩy').replace(/\bL'/g,'L phẩy');
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';u.rate=0.9;const v=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+const SAY_BTN='<button class="say" data-say="1" aria-label="Nghe đọc"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Nghe đọc</button>';
+const kidBox=h=>`<div class="kidbox"><div>${h}</div>${'speechSynthesis' in window?SAY_BTN:''}</div>`;
+// ---- nhật ký hằng ngày ----
+const logT=()=>{store.log=store.log||{};return store.log[today()]=store.log[today()]||{};};
+const logSet=(k,v=1)=>{logT()[k]=v;save();};
+const solvesToday=()=>store.times.filter(x=>x.d===today()).length;
+function curLesson(){const L=store.lblDone?'cf':'be';const list=PATHS[L].list;const i=list.findIndex((_,i)=>!lpassed(L,i+1));return i<0?null:[L,i+1];}
+function dayChart(){
+  const by={};for(const x of store.times)if(x.d)(by[x.d]=by[x.d]||[]).push(x.t);
+  const days=Object.keys(by).sort().slice(-14);if(days.length<2)return `<p class="tag">Giải và bấm giờ ở 2 ngày khác nhau để thấy biểu đồ tiến bộ của con.</p>`;
+  const v=days.map(d=>{const a=by[d].slice().sort((p,q)=>p-q);const m=a.length>=3?a.slice(1,-1):a;return m.reduce((s,t)=>s+t,0)/m.length/1000;});
+  const W=320,H=150,mx=Math.max(...v)*1.1,mn=Math.min(...v)*0.85,X=i=>20+i*(W-40)/(days.length-1),Y=t=>H-24-(t-mn)/(mx-mn||1)*(H-44);
+  const pts=v.map((t,i)=>`${X(i).toFixed(1)},${Y(t).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Thời gian trung bình mỗi ngày"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>
+   ${v.map((t,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(t).toFixed(1)}" r="4" fill="var(--acc)"/>`).join('')}
+   <text x="${X(0)}" y="${H-6}" font-size="11" fill="var(--mute)">${days[0].slice(5).split('-').reverse().join('/')}</text><text x="${X(days.length-1)}" y="${H-6}" font-size="11" fill="var(--mute)" text-anchor="end">${days.at(-1).slice(5).split('-').reverse().join('/')}</text>
+   <text x="${X(days.length-1)}" y="${Y(v.at(-1))-10}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="end">${v.at(-1).toFixed(1)}s</text></svg>
+   <p class="tag">Thời gian trung bình mỗi ngày (bỏ lượt nhanh nhất và chậm nhất) – đường càng đi xuống là con càng nhanh.</p>`;
+}
+function todayPlan(){
+  const g=logT(),cl=curLesson(),n=solvesToday(),need=5;
+  const items=[['Khởi động: 1 ván Đoán động tác','2 phút',g.game,'#tro-choi','Chơi'],
+   ['Bài học: '+(cl?PATHS[cl[0]].list[cl[1]-1].t:'Ôn tập tự do'),'5–8 phút',g.lesson,cl?`#${cl[0]}-${cl[1]}`:'#khoa-hoc','Học'],
+   ['Ôn tập: 5 câu đố nhanh','2 phút',g.review,'#on-tap','Ôn'],
+   [`Bấm giờ: ${need} lượt giải trọn (${Math.min(n,need)}/${need})`,'5 phút',n>=need,'#luyen-tap','Bấm giờ']];
+  const done=items.filter(i=>i[2]).length;
+  if(done===4&&!g.all){g.all=1;save();}
+  return `<div class="plan"><div class="row" style="justify-content:space-between"><h3>Hôm nay của ${esc(store.name)}</h3><b class="tag">${done}/4 việc</b></div>
+   ${items.map(([t,m,ok,h,b])=>`<a class="pitem ${ok?'ok':''}" href="${h}"><span class="ck">${ok?'✓':''}</span><span><b>${esc(t)}</b><br><span class="tag">${m}</span></span><span class="go">${ok?'Xong':b+' →'}</span></a>`).join('')}
+   ${done===4?`<div class="kidbox" style="text-align:center"><div class="bigstars">${stars(100)}</div><b>Xong hết việc hôm nay! Mai gặp lại nhé.</b></div>`:''}</div>`;
+}
 function kidHome(){
-  const done=KL.filter((l,i)=>klPassed(i+1)).length,got=BADGES.filter(b=>b[1](store)).length;
+  const L=store.lblDone?'cf':'be',list=PATHS[L].list;
+  const done=list.filter((l,i)=>lpassed(L,i+1)).length,got=BADGES.filter(b=>b[1](store)).length;
+  let ph='';
+  const path=list.map((l,i)=>{const n=i+1,p=lpassed(L,n),u=lunlocked(L,n);const head=l.ph&&l.ph!==ph?(ph=l.ph,`<h3 class="phase">${esc(l.ph)}</h3>`):'';
+    return head+`<a class="node ${p?'ok':u?'now':'lock'}" href="#${L}-${n}"><span class="ln">${p?'★':u?n:'🔒'}</span><span><b>${esc(l.t)}</b>${u&&!p?'<br><span class="tag">Học bài này</span>':''}</span></a>`;}).join('');
   return family()+`<h2 style="margin-top:28px">Hành trình của ${esc(store.name)}</h2>
-  <div class="kstats"><div><b>${streak()}</b>ngày liên tiếp</div><div><b>${done}/${KL.length}</b>bài nhỏ</div><div><b>${got}/${BADGES.length}</b>huy hiệu</div></div>
-  <p class="mute">Mỗi ngày khoảng 10 phút: làm 1 bài nhỏ hoặc chơi 1 ván Đoán động tác là giữ được chuỗi ngày.</p>
-  <div class="path">${KL.map((l,i)=>{const n=i+1,p=klPassed(n),u=klUnlocked(n);return `<a class="node ${p?'ok':u?'now':'lock'}" href="#be-${n}"><span class="ln">${p?'★':u?n:'🔒'}</span><span><b>${esc(l.t)}</b>${u&&!p?'<br><span class="tag">Học bài này</span>':''}</span></a>`;}).join('')}</div>
-  <p style="margin-top:14px"><a href="#tro-choi"><button class="pri">Chơi Đoán động tác</button></a></p>
+  ${!store.lblDone?`<div class="kidbox"><div><b>Con đã tự giải được khối Rubik theo từng tầng chưa?</b><br>Nếu rồi, con sẽ chuyển sang lộ trình <b>Lên CFOP</b> để giải nhanh hơn.</div><div class="row" style="margin-top:10px"><button class="pri" id="lblYes">Rồi, con giải được rồi!</button></div></div>`:''}
+  ${todayPlan()}
+  <div class="kstats"><div><b>${streak()}</b>ngày liên tiếp</div><div><b>${done}/${list.length}</b>bài nhỏ</div><div><b>${got}/${BADGES.length}</b>huy hiệu</div></div>
+  <h2 style="margin-top:24px">Con tiến bộ thế nào?</h2>${dayChart()}
+  <h2 style="margin-top:24px">${PATHS[L].name}</h2><div class="path">${path}</div>
   <h2 style="margin-top:28px">Huy hiệu</h2><div class="badges">${BADGES.map(([t,f])=>{const on=f(store);return `<div class="badge ${on?'on':''}">${medal(on)}<span>${esc(t)}</span></div>`;}).join('')}</div>
-  <details style="margin-top:24px"><summary class="tag" style="padding:12px 0;cursor:pointer">Khoá học đầy đủ 19 bài (giống Daddy)</summary>${courseList()}</details>`;
+  ${store.lblDone?`<details style="margin-top:24px"><summary class="tag" style="padding:12px 0;cursor:pointer">Ôn lại cách giải theo tầng (15 bài nhỏ)</summary><div class="path">${KL.map((l,i)=>`<a class="node ${lpassed('be',i+1)?'ok':'now'}" href="#be-${i+1}"><span class="ln">${i+1}</span><span><b>${esc(l.t)}</b></span></a>`).join('')}</div></details>`:''}
+  <details style="margin-top:12px"><summary class="tag" style="padding:12px 0;cursor:pointer">Khoá học đầy đủ 19 bài (giống Daddy)</summary>${courseList()}</details>`;
 }
-function kidLessonView(n){const l=KL[n-1];
-  if(!klUnlocked(n))return `<p><a href="#khoa-hoc">← Hành trình</a></p><h2>🔒 ${esc(l.t)}</h2><p>Làm xong <a href="#be-${n-1}">bài nhỏ ${n-1}</a> trước nhé!</p>`;
-  const p=klP(n),g=store.game||{};
-  return `<p><a href="#khoa-hoc">← Hành trình</a></p><h2>Bài nhỏ ${n}/${KL.length}: ${esc(l.t)}</h2>
-  <div class="kidbox">${l.say}</div>${l.pic?l.pic():''}
-  ${l.follow?`<h2 style="margin-top:22px">Xem & làm theo</h2><p>Cầm khối thật: <b>vàng trên, xanh lá trước</b>. Mỗi lần con xoay xong 1 bước thì bấm <b>"Con làm xong"</b>.</p>
-   <div class="row">${l.follow.map(([t],k)=>`<button class="${p.fs[k]?'got':'pri'}" data-kf="${n}-${k}">${p.fs[k]?'✓ ':'▶ '}${esc(t)}</button>`).join('')}</div>`:''}
-  ${l.drill?`<h2 style="margin-top:22px">Tự luyện</h2><p>App đọc cho con các bước tráo khối, rồi con tự ${esc(l.solve)}. Làm đủ 3 lần nhé!</p>${dots(p.d,3)}<div id="drill"><button class="pri" data-kd="${n}">Lấy bài tráo mới</button></div>`:''}
-  ${l.game?`<h2 style="margin-top:22px">Thử thách</h2><p>Chơi Đoán động tác mức <b>${l.game[0]==='easy'?'Dễ':'Khó'}</b>, được ít nhất <b>${l.game[1]} điểm</b>. Kỷ lục của con: <b>${g[l.game[0]]||0}</b>.</p><a href="#tro-choi"><button>Chơi ngay</button></a>`:''}
-  ${l.timer?`<h2 style="margin-top:22px">Thử thách</h2><p>Giải trọn khối và bấm giờ ít nhất 1 lần. ${store.times.length?`<b>Đã có ${store.times.length} lượt ✓</b>`:''}</p><a href="#luyen-tap"><button>Mở bấm giờ</button></a>`:''}
-  ${klPassed(n)?`<div class="kidbox" style="text-align:center"><div class="bigstars">${stars(100)}</div><b>Xong bài này rồi, giỏi quá!</b></div>`:''}
-  <details class="note"><summary><b>Mẹo cho Daddy</b></summary><p style="margin-top:8px">${l.dad}</p></details>
-  <div class="row" style="justify-content:space-between;margin-top:24px">${n>1?`<a href="#be-${n-1}"><button>← Bài ${n-1}</button></a>`:'<span></span>'}${n<KL.length?`<a href="#be-${n+1}"><button class="${klPassed(n)?'pri':''}">Bài ${n+1} →</button></a>`:''}</div>`;
+function kidLessonView(pk,n){const list=PATHS[pk].list,l=list[n-1];
+  if(!(pk==='be'&&store.lblDone)&&!lunlocked(pk,n))return `<p><a href="#khoa-hoc">← Hành trình</a></p><h2>🔒 ${esc(l.t)}</h2><p>Làm xong <a href="#${pk}-${n-1}">bài ${n-1}</a> trước nhé!</p>`;
+  const p=lp(pk,n),g=store.game||{};if(l.solves&&p.t0==null){p.t0=store.nSolves||0;save();}
+  let step=0;const H=t=>`<h2 style="margin-top:22px">${++step}. ${t}</h2>`;
+  const ok=lpassed(pk,n);
+  return `<p><a href="#khoa-hoc">← Hành trình</a></p><p class="tag">${esc(PATHS[pk].name)}${l.ph?' · '+esc(l.ph):''}</p><h2>Bài ${n}/${list.length}: ${esc(l.t)}</h2>
+  ${kidBox(l.say)}${l.pic?l.pic():''}
+  ${l.follow?H('Xem & làm theo')+`<p>Cầm khối thật: <b>vàng trên, xanh lá trước</b>. Xoay xong mỗi bước thì bấm <b>"Con làm xong"</b>.</p>
+   <div class="row">${l.follow.map(([t],k)=>`<button class="${p.fs[k]?'got':'pri'}" data-kf="${pk}-${n}-${k}">${p.fs[k]?'✓ ':'▶ '}${esc(t)}</button>`).join('')}</div>`:''}
+  ${l.sexy?H('Thử thách tốc độ')+`<p>Bấm vào ô số để bắt đầu, làm R U R' U' đúng 6 lần, bấm lần nữa để dừng. Mục tiêu: dưới ${l.sexy/1000} giây. Kỷ lục: <b>${fmtT(store.sexyBest??null)}</b></p><div class="timer small" id="sx" tabindex="0">0.00</div>`:''}
+  ${l.drill?H('Tự luyện')+`<p>Bắt đầu với <b>khối đã giải xong</b>. App đọc các bước tráo, rồi con tự <b>${esc(l.solve)}</b>. Làm đủ 3 lần.</p>${dots(p.d,3)}<div id="drill"><button class="pri" data-kd="${pk}-${n}">Lấy bài tráo mới</button></div>`:''}
+  ${l.quiz?H('Đố vui')+`<p>Trả lời đúng từ 80% trở lên. ${p.q!=null?`Điểm cao nhất: <b>${p.q}%</b> ${stars(p.q)}`:''}</p><div id="kq" class="quiz"><button class="pri" data-kq="${pk}-${n}">Bắt đầu đố</button></div>`:''}
+  ${l.game?H('Thử thách')+`<p>Chơi Đoán động tác mức <b>${l.game[0]==='easy'?'Dễ':'Khó'}</b>, được ít nhất <b>${l.game[1]} điểm</b>. Kỷ lục: <b>${g[l.game[0]]||0}</b>.</p><a href="#tro-choi"><button>Chơi ngay</button></a>`:''}
+  ${l.timer?H('Thử thách')+`<p>Giải trọn khối và bấm giờ ít nhất 1 lần. ${store.times.length?'<b>Đã có ✓</b>':''}</p><a href="#luyen-tap"><button>Mở bấm giờ</button></a>`:''}
+  ${l.solves?H('Bấm giờ')+`<p>Giải trọn và bấm giờ <b>${l.solves} lượt</b> từ khi mở bài này: <b>${Math.min((store.nSolves||0)-p.t0,l.solves)}/${l.solves}</b>.</p><a href="#luyen-tap"><button>Mở bấm giờ</button></a>`:''}
+  ${l.tip?`<div class="note"><b>Mẹo cho con:</b> ${l.tip}</div>`:''}
+  ${ok?`<div class="kidbox" style="text-align:center;display:block"><div class="bigstars">${stars(100)}</div><b>Xong bài này rồi, giỏi quá!</b></div>`:''}
+  ${l.dad?`<details class="note"><summary><b>Mẹo cho Daddy</b></summary><p style="margin-top:8px">${l.dad}</p></details>`:''}
+  <div class="row" style="justify-content:space-between;margin-top:24px">${n>1?`<a href="#${pk}-${n-1}"><button>← Bài ${n-1}</button></a>`:'<span></span>'}${n<list.length?`<a href="#${pk}-${n+1}"><button class="${ok?'pri':''}">Bài ${n+1} →</button></a>`:''}</div>`;
 }
-// ---------- game ----------
+// ---- đố vui mini (tự chấm) ----
+let kq=null;
+function drawKQ(){const el=$('#'+kq.el);if(!el)return;
+  if(kq.i>=kq.qs.length){const pct=Math.round(kq.score/kq.qs.length*100);kq.end&&kq.end(pct);
+    el.innerHTML=`<div class="bigstars">${stars(pct)}</div><div class="score ${pct>=80?'pass':'fail'}">${kq.score}/${kq.qs.length}</div><p>${pct>=80?'Giỏi quá!':'Gần được rồi – thử lại nhé!'}</p><button class="pri" data-kqre="1">Đố lại</button>`;return;}
+  const q=kq.qs[kq.i],a=kq.ans;
+  el.innerHTML=`<div class="tag">Câu ${kq.i+1}/${kq.qs.length}</div>${q.pic?`<div class="qpic">${q.pic}</div>`:''}<h3>${esc(q.q)}</h3>
+   <div class="opts">${q.opts.map((o,k)=>`<button data-ko="${k}" class="opt ${a==null?'':k===q.a?'ok':k===a?'bad':''}" ${a!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
+   ${a!=null?`<p style="margin-top:10px"><b>${a===q.a?'Đúng rồi!':'Chưa đúng, không sao!'}</b> ${esc(q.why)}</p><button class="pri" data-kn="1">${kq.i+1<kq.qs.length?'Câu tiếp →':'Xem kết quả'}</button>`:''}`;}
+function startKQ(el,qs,end){kq={el,qs,i:0,score:0,ans:null,end,again:()=>startKQ(el,typeof qs==='function'?qs:qs,end)};if(typeof qs==='function')kq.qs=qs();drawKQ();}
+// ôn tập: câu hỏi từ các bài đã qua
+function reviewQs(){const qs=[];for(const [pk,o] of Object.entries(PATHS))o.list.forEach((l,i)=>{if(l.quiz&&lpassed(pk,i+1))qs.push(...l.quiz());});
+  return shuffle(qs.length>=5?qs:[...qs,...moveQs(MV1,5)]).slice(0,5);}
+function reviewView(){return `<p><a href="#khoa-hoc">← Hành trình</a></p><h2>Ôn tập nhanh</h2>${kidBox('5 câu đố trộn từ những bài con đã học. Ôn mỗi ngày giúp con nhớ công thức lâu hơn!')}<div id="rv" class="quiz"><button class="pri" id="rvGo">Bắt đầu ôn</button></div>`;}
+// ---- trò chơi ----
 function gameView(){
   const rec=Object.values(all.profiles).map(p=>`${esc(p.name)}: Dễ <b>${(p.game||{}).easy||0}</b> · Khó <b>${(p.game||{}).hard||0}</b>`).join('<br>');
   return `<h2>Đoán động tác</h2><p class="mute">Khối đã giải vừa xoay 1 động tác. Đoán đúng càng nhiều càng tốt trong 60 giây!</p>
@@ -680,19 +820,35 @@ function initGame(){let lvl='easy',score=0,end=0,iv=0,last='',busy=false;
     tick();el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(busy)return;busy=true;const ok=b.dataset.g===m;if(ok)score++;
       b.classList.add(ok?'ok':'bad');if(!ok)el.querySelector(`[data-g="${CSS.escape(m)}"]`).classList.add('ok');setTimeout(()=>{busy=false;if(performance.now()<end)ask();},ok?250:900);});};
   const tick=()=>{const left=Math.max(0,end-performance.now());const T=$('#gT'),B=$('#gB');if(T)T.textContent=Math.ceil(left/1000)+' giây';if(B)B.style.width=(left/600)+'%';if(left<=0)finish();};
-  const finish=()=>{clearInterval(iv);if(!$('#game'))return;store.game=store.game||{};const best=store.game[lvl]||0,nb=score>best;store.game[lvl]=Math.max(best,score);markDay();
-    el.innerHTML=`<div class="bigstars">${stars(score>=15?100:score>=8?80:score>=3?60:0)}</div><div class="score pass">${score} điểm</div><p>${nb?'<b>Kỷ lục mới!</b> ':''}Kỷ lục mức ${lvl==='easy'?'Dễ':'Khó'}: ${store.game[lvl]}</p><button class="pri" id="gStart">Chơi lại</button>`;$('#gStart').onclick=start;};
+  const finish=()=>{clearInterval(iv);if(!$('#game'))return;store.game=store.game||{};const best=store.game[lvl]||0,nb=score>best;store.game[lvl]=Math.max(best,score);logSet('game');markDay();
+    el.innerHTML=`<div class="bigstars">${stars(score>=15?100:score>=8?80:score>=3?60:0)}</div><div class="score pass">${score} điểm</div><p>${nb?'<b>Kỷ lục mới!</b> ':''}Kỷ lục mức ${lvl==='easy'?'Dễ':'Khó'}: ${store.game[lvl]}</p><div class="row"><button class="pri" id="gStart">Chơi lại</button>${store.kid?'<a href="#khoa-hoc"><button>Về Hôm nay</button></a>':''}</div>`;$('#gStart').onclick=start;};
   const start=()=>{score=0;busy=false;end=performance.now()+60000;clearInterval(iv);iv=setInterval(()=>{if(!$('#game')){clearInterval(iv);return;}tick();},250);ask();};
   $('#gStart').onclick=start;}
-// ---------- kid clicks ----------
+// ---- sau khi trang bé hiện ra ----
+function kidAfter(){
+  const sx=$('#sx');if(sx){let t0=0,raf=0,run=false;const f=()=>{sx.textContent=fmtT(performance.now()-t0);raf=requestAnimationFrame(f);};
+    sx.onclick=()=>{if(!run){run=true;t0=performance.now();sx.classList.add('ready');f();}else{run=false;cancelAnimationFrame(raf);sx.classList.remove('ready');const t=performance.now()-t0;sx.textContent=fmtT(t);
+      if(t>2000&&(store.sexyBest==null||t<store.sexyBest)){store.sexyBest=Math.round(t);logSet('lesson');markDay();setTimeout(route,900);}}};}
+  const rv=$('#rvGo');if(rv)rv.onclick=()=>startKQ('rv',reviewQs(),pct=>{logSet('review');markDay();});
+  const y=$('#lblYes');if(y)y.onclick=()=>{store.lblDone=true;save();route();};
+}
+// ---- nút bấm của bé ----
 function kidClick(b){
-  if(b.dataset.kf){const [n,k]=b.dataset.kf.split('-').map(Number);const [t,a]=KL[n-1].follow[k];
-    openPlayer(a,t,'full',true,{follow:true,onDone:()=>{klP(n).fs[k]=true;save();markDay();route();}});return true;}
-  if(b.dataset.kd){const n=+b.dataset.kd,l=KL[n-1],a=genDrill(l.drill);
-    const intro=l.drill==='cross'?'Cầm khối vàng trên, xanh lá trước và tráo theo các bước.':'Giữ nguyên phần con đã giải (trắng ở dưới, vàng trên, xanh lá trước) và tráo theo các bước.';
-    $('#drill').innerHTML=`<p class="tag">${intro}</p>`;
-    openPlayer(a,'Tráo khối – hình xám chỉ để xem hướng xoay','gray',true,{follow:true,onDone:()=>{const d=$('#drill');if(d)d.innerHTML=`<div class="kidbox">Bây giờ con hãy <b>${esc(l.solve)}</b>. Xong thì bấm nút nhé!</div><div class="row"><button class="pri" data-kdone="${n}">Con giải xong rồi! ✓</button><button data-kd="${n}">Lấy bài tráo khác</button></div>`;}});return true;}
-  if(b.dataset.kdone){const n=+b.dataset.kdone;klP(n).d++;save();markDay();route();return true;}
+  if(b.dataset.say){const box=b.closest('.kidbox');if(box)speak(box.firstElementChild.innerHTML);return true;}
+  if(b.dataset.kf){const [pk,n,k]=b.dataset.kf.split('-');const [t,a]=PATHS[pk].list[n-1].follow[k];
+    openPlayer(a,t,'full',true,{follow:true,onDone:()=>{lp(pk,+n).fs[k]=true;logSet('lesson');markDay();route();}});return true;}
+  if(b.dataset.kd){const [pk,n]=b.dataset.kd.split('-');const l=PATHS[pk].list[n-1],a=genDrill(l.drill);
+    $('#drill').innerHTML=`<p class="tag">Cầm khối đã giải: vàng trên, xanh lá trước, rồi tráo theo từng bước.</p>`;
+    openPlayer(a,'Tráo khối – hình xám chỉ để xem hướng xoay','gray',true,{follow:true,onDone:()=>{const d=$('#drill');if(!d)return;
+      d.innerHTML=`${kidBox(`Bây giờ con hãy <b>${esc(l.solve)}</b>. Khi xong, ${esc(DGOAL[l.drill])} của con phải giống hình này:`)}<div class="goal">${goalPic(l.drill)}</div>
+      <div class="row"><button class="pri" data-kdone="${pk}-${n}">Con giải xong rồi! ✓</button><button data-khint="${esc(inv(a))}">Bí quá? Xem cách giải</button><button data-kd="${pk}-${n}">Bài tráo khác</button></div>`;}});return true;}
+  if(b.dataset.khint){openPlayer(b.dataset.khint,'Một cách giải bài tráo này','gray',true,{follow:true,onDone:()=>{}});return true;}
+  if(b.dataset.kdone){const [pk,n]=b.dataset.kdone.split('-');lp(pk,+n).d++;logSet('lesson');markDay();route();return true;}
+  if(b.dataset.kq){const [pk,n]=b.dataset.kq.split('-');const l=PATHS[pk].list[n-1];
+    startKQ('kq',l.quiz(),pct=>{const p=lp(pk,+n);p.q=Math.max(p.q||0,pct);logSet('lesson');markDay();});return true;}
+  if(b.dataset.ko&&kq&&kq.ans==null){kq.ans=+b.dataset.ko;if(kq.ans===kq.qs[kq.i].a)kq.score++;drawKQ();return true;}
+  if(b.dataset.kn&&kq){kq.i++;kq.ans=null;drawKQ();return true;}
+  if(b.dataset.kqre&&kq){const done=kq.el==='kq'&&!$('#kq')?null:kq;if(kq.el==='rv')startKQ('rv',reviewQs(),kq.end);else route();return true;}
   return false;}
 
 // ---------- router ----------
@@ -700,9 +856,9 @@ const tabs=$('#tabs');
 const drawTabs=()=>{tabs.innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('')+`<label class="who"><span class="tag">Người học</span><select id="who" aria-label="Người học">${Object.entries(all.profiles).map(([k,p])=>`<option value="${k}" ${k===all.active?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;};drawTabs();
 function switchTo(k){all.active=k;store=all.profiles[k];save();applyKid();drawTabs();route();}
 let cur='';
-function route(){const h=location.hash.slice(1);const lm=h.match(/^bai-(\d+)$/),km=h.match(/^be-(\d+)$/);const k=(lm&&COURSE[lm[1]-1])||(km&&KL[km[1]-1])?'khoa-hoc':VIEWS[h]?h:'khoa-hoc';cur=lm||km?h:k;
+function route(){const h=location.hash.slice(1);const lm=h.match(/^bai-(\d+)$/),km=h.match(/^(be|cf)-(\d+)$/);const kok=km&&PATHS[km[1]].list[km[2]-1];const k=(lm&&COURSE[lm[1]-1])||kok||h==='on-tap'?'khoa-hoc':VIEWS[h]?h:'khoa-hoc';cur=lm||kok||h==='on-tap'?h:k;
   for(const a of tabs.querySelectorAll('a'))a.classList.toggle('on',a.dataset.k===k);
-  $('#main').innerHTML=lm&&COURSE[lm[1]-1]?lessonView(+lm[1]):km&&KL[km[1]-1]?kidLessonView(+km[1]):VIEWS[k][1]();qz=null;if(k==='luyen-tap')initPractice();if(k==='tro-choi')initGame();
+  $('#main').innerHTML=lm&&COURSE[lm[1]-1]?lessonView(+lm[1]):kok?kidLessonView(km[1],+km[2]):h==='on-tap'?reviewView():VIEWS[k][1]();kidAfter();qz=null;if(k==='luyen-tap')initPractice();if(k==='tro-choi')initGame();
   const on=tabs.querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});}
 window.addEventListener('hashchange',()=>{route();$('#tabs').scrollIntoView({behavior:'auto'});});
 // ---------- 3D renderer: smooth layer turns + direction arrows ----------
@@ -827,7 +983,7 @@ function initPractice(){
   const stats=()=>{const t=store.times.map(x=>x.t);$('#sB').textContent=fmtT(t.length?Math.min(...t):null);$('#s5').textContent=fmtT(aoN(5));$('#s12').textContent=fmtT(aoN(12));
     $('#times').innerHTML=store.times.slice(-30).reverse().map(x=>`<span>${fmtT(x.t)}</span>`).join('')||'<span class="tag">Chưa có lượt nào</span>';};
   showScr();stats();
-  const down=()=>{if(state==='run'){state='idle';cancelAnimationFrame(raf);const t=performance.now()-t0;tm.textContent=fmtT(t);store.times.push({t:Math.round(t),s:scr});markDay();store.times=store.times.slice(-200);save();stats();scr=scramble();showScr();return;}
+  const down=()=>{if(state==='run'){state='idle';cancelAnimationFrame(raf);const t=performance.now()-t0;tm.textContent=fmtT(t);store.times.push({t:Math.round(t),s:scr,d:today()});store.nSolves=(store.nSolves||0)+1;markDay();store.times=store.times.slice(-200);save();stats();scr=scramble();showScr();return;}
     if(state==='idle'){state='hold';tm.className='timer hold';holdT=setTimeout(()=>{if(state==='hold'){state='ready';tm.className='timer ready';tm.textContent='0.00';}},300);}};
   const up=()=>{clearTimeout(holdT);if(state==='ready'){state='run';tm.className='timer';t0=performance.now();const f=()=>{tm.textContent=fmtT(performance.now()-t0);raf=requestAnimationFrame(f);};f();}else if(state==='hold'){state='idle';tm.className='timer';}};
   tm.addEventListener('pointerdown',e=>{e.preventDefault();down();});tm.addEventListener('pointerup',up);tm.addEventListener('pointercancel',up);
