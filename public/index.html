@@ -126,6 +126,39 @@ html.kid button.pri,html.kid .bigbtn{box-shadow:0 4px 0 #007a3c}
 .toast.out{opacity:0;transform:translateX(-50%) translateY(-10px)}
 .confetti{position:fixed;inset:0;z-index:39;pointer-events:none}
 html.kid .sheet{bottom:0;z-index:30}
+/* màn hình chính bé: 1 cột trên điện thoại */
+.khome{display:grid;gap:18px}
+.kn-brand{display:none}
+.kbd-hint{display:none}
+/* ---- máy tính / MacBook ---- */
+@media(min-width:900px){
+ .kbd-hint{display:inline}p.kbd-hint{display:block}
+ body .sheet{inset:auto auto 24px 50%;width:min(860px,92vw);border-radius:28px;border:1px solid var(--line);transform:translate(-50%,120%)}
+ body .sheet.open{transform:translate(-50%,0)}
+ .pv{max-width:760px}
+ html.kid body{padding:0 0 0 250px}
+ html.kid #kidNav{inset:0 auto 0 0;width:250px;display:flex;flex-direction:column;gap:6px;padding:18px 14px;border-top:0;border-right:2px solid var(--line)}
+ html.kid .kn-brand{display:flex;align-items:center;gap:8px;font-family:'Baloo 2',sans-serif;font-size:20px;padding:4px 8px 18px}
+ html.kid #kidNav a{flex-direction:row;justify-content:flex-start;gap:14px;font-size:18px;padding:10px 14px;min-height:54px}
+ html.kid #kidTop{position:sticky;top:0;left:auto;right:auto;margin:0;height:64px;padding:0 32px;justify-content:flex-end;gap:20px}
+ html.kid .kt-me{display:none}
+ html.kid .kt-lv{flex:0 1 360px}
+ html.kid main.band{padding:24px 32px 48px}
+ html.kid .wrap{max-width:1180px}
+ html.kid .khome{grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"main side";align-items:start;gap:28px}
+ html.kid .kside{grid-area:side;position:sticky;top:84px}
+ html.kid .kmain{grid-area:main}
+ html.kid .map{max-width:640px}
+ html.kid .mnode{width:92px;height:86px;font-size:34px}
+ html.kid .ml{font-size:16px;max-width:200px}
+ html.kid body .sheet{left:calc(50% + 125px)}
+ html.kid .quiz{max-width:720px}
+ html.kid .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html.kid .qpic svg{max-width:340px}
+ html.kid .kidbox{max-width:820px}
+ html.kid .foot{padding-left:32px}
+}
+@media(min-width:900px) and (max-height:800px){.pv svg{max-height:44vh}}
 @media(prefers-reduced-motion:reduce){.mnode.cur{animation:none}.toast.big{animation:none}}
 html.kid body{font-size:18px}
 html.kid button,html.kid select{min-height:52px;font-size:18px;border-radius:16px}
@@ -919,7 +952,7 @@ function drawKQ(){const el=$('#'+kq.el);if(!el)return;
   if(kq.i>=kq.qs.length){const pct=Math.round(kq.score/kq.qs.length*100);kq.end&&kq.end(pct);
     el.innerHTML=`<div class="bigstars">${stars(pct)}</div><div class="score ${pct>=80?'pass':'fail'}">${kq.score}/${kq.qs.length}</div><p>${pct>=80?'Giỏi quá!':'Gần được rồi – thử lại nhé!'}</p><button class="pri" data-kqre="1">Đố lại</button>`;return;}
   const q=kq.qs[kq.i],a=kq.ans;
-  el.innerHTML=`<div class="tag">Câu ${kq.i+1}/${kq.qs.length}</div>${q.pic?`<div class="qpic">${q.pic}</div>`:''}<h3>${esc(q.q)}</h3>
+  el.innerHTML=`<div class="tag">Câu ${kq.i+1}/${kq.qs.length}<span class="kbd-hint"> · bấm phím 1–${q.opts.length} để chọn, Enter để sang câu</span></div>${q.pic?`<div class="qpic">${q.pic}</div>`:''}<h3>${esc(q.q)}</h3>
    <div class="opts">${q.opts.map((o,k)=>`<button data-ko="${k}" class="opt ${a==null?'':k===q.a?'ok':k===a?'bad':''}" ${a!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
    ${a!=null?`<p style="margin-top:10px"><b>${a===q.a?'Đúng rồi!':'Chưa đúng, không sao!'}</b> ${esc(q.why)}</p><button class="pri" data-kn="1">${kq.i+1<kq.qs.length?'Câu tiếp →':'Xem kết quả'}</button>`:''}`;}
 function startKQ(el,qs,end){kq={el,qs,i:0,score:0,ans:null,end,again:()=>startKQ(el,typeof qs==='function'?qs:qs,end)};if(typeof qs==='function')kq.qs=qs();drawKQ();}
@@ -1036,7 +1069,7 @@ function updateKidChrome(){
   top.innerHTML=`<a href="#khoa-hoc" class="kt-me">${MASCOT('happy',40)}<b>${esc(store.name)}</b></a>
    <div class="kt-lv"><span class="chip">Cấp ${L.l}</span><div class="xpbar" title="${L.cur}/${L.need} XP"><i style="width:${L.cur/L.need*100}%"></i></div></div>
    <span class="kt-st">${FLAME}<b>${streak()}</b></span>`;
-  nav.innerHTML=KNAV.map(([k,t,ic])=>`<a href="#${k}" class="${k===curTab?'on':''}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">${ICON[ic]}</svg><span>${t}</span></a>`).join('');
+  nav.innerHTML=`<div class="kn-brand">${MASCOT('happy',44)}<b>Ben học Rubik</b></div>`+KNAV.map(([k,t,ic])=>`<a href="#${k}" class="${k===curTab?'on':''}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">${ICON[ic]}</svg><span>${t}</span></a>`).join('');
 }
 // ---- trang chủ của bé (bản đồ) ----
 function greet(){const g=logT(),cl=curLesson(),h=new Date().getHours();const hi=h<11?'Chào buổi sáng':h<18?'Chào buổi chiều':'Chào buổi tối';
@@ -1051,15 +1084,15 @@ function mapHTML(L){const list=PATHS[L].list;let ph='',i0=0;
       ${cur?'<span class="bub">Học tiếp!</span>':''}<span class="mc">${p?'★':u?n:'🔒'}</span></a><span class="ml">${esc(l.t)}</span></div>`;}).join('');}
 function kidHome(){
   const L=store.lblDone?'cf':'be',cl=curLesson();
-  return `<div class="hello">${MASCOT('happy',84)}<div class="say-b">${greet()}</div></div>
+  return `<div class="khome"><div class="kside"><div class="hello">${MASCOT('happy',84)}<div class="say-b">${greet()}</div></div>
   ${cl?`<a href="#${cl[0]}-${cl[1]}" class="bigbtn">Học tiếp: ${esc(PATHS[cl[0]].list[cl[1]-1].t)}</a>`:''}
   ${!store.lblDone?`<div class="kidbox"><div><b>Con đã tự giải được khối Rubik theo từng tầng chưa?</b><br>Nếu rồi, con sẽ chuyển sang lộ trình <b>Lên CFOP</b> để giải nhanh hơn.</div><div class="row" style="margin-top:10px"><button class="pri" id="lblYes">Rồi, con giải được rồi!</button></div></div>`:''}
   ${todayPlan()}
-  ${store.lblDone?goalBox():''}
-  <h2 style="margin-top:26px">${PATHS[L].name}</h2><div class="map">${mapHTML(L)}</div>
+  ${store.lblDone?goalBox():''}</div>
+  <div class="kmain"><h2 style="margin-top:6px">${PATHS[L].name}</h2><div class="map">${mapHTML(L)}</div>
   ${store.lblDone?`<details style="margin-top:24px"><summary class="tag" style="padding:12px 0;cursor:pointer">Ôn lại cách giải theo tầng (15 bài nhỏ)</summary><div class="map">${mapHTML('be')}</div></details>`:''}
   <details style="margin-top:12px"><summary class="tag" style="padding:12px 0;cursor:pointer">Khoá học đầy đủ 19 bài (cho người lớn)</summary>${courseList()}</details>
-  <div style="margin-top:12px">${family()}</div>`;}
+  <div style="margin-top:12px">${family()}</div></div></div>`;}
 function trophyView(){const L=levelOf(store.xp||0),list=PATHS[store.lblDone?'cf':'be'].list,done=list.filter((l,i)=>lpassed(store.lblDone?'cf':'be',i+1)).length,got=BADGES.filter(b=>b[1](store)).length;
   return `<div class="lvcard">${MASCOT('wow',90)}<div><div class="tag">Cấp độ của ${esc(store.name)}</div><div class="lvbig">Cấp ${L.l}</div><div class="xpbar big"><i style="width:${L.cur/L.need*100}%"></i></div><div class="tag">${L.cur}/${L.need} XP để lên cấp ${L.l+1} · tổng ${store.xp||0} XP</div></div></div>
   <div class="kstats"><div><b>${streak()}</b>ngày liên tiếp</div><div><b>${done}/${list.length}</b>bài nhỏ</div><div><b>${got}/${BADGES.length}</b>huy hiệu</div></div>
@@ -1067,6 +1100,19 @@ function trophyView(){const L=levelOf(store.xp||0),list=PATHS[store.lblDone?'cf'
   <h2 style="margin-top:24px">Con tiến bộ thế nào?</h2>${dayChart()}
   <h2 style="margin-top:24px">Huy hiệu</h2><div class="badges">${BADGES.map(([t,f])=>{const on=f(store);return `<div class="badge ${on?'on':''}">${medal(on)}<span>${esc(t)}</span></div>`;}).join('')}</div>
   <div class="note" style="margin-top:20px"><b>Cách kiếm XP:</b> làm theo +10 · tự luyện +15 · đố vui +20 · ôn tập +10 · mỗi lượt bấm giờ +5 · mỗi điểm trò chơi +1.</div>`;}
+
+// ---- phím tắt cho máy tính ----
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const open=sheet.classList.contains('open');
+  if(open){const F=$('#plF'),N=$('#plN'),Pv=$('#plP');
+    if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){const b=F||N;if(b){e.preventDefault();b.click();}return;}
+    if(e.key==='ArrowLeft'&&Pv){e.preventDefault();Pv.click();return;}return;}
+  if(cur==='luyen-tap')return;
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=4){const opts=[...document.querySelectorAll('[data-ko]:not([disabled]),[data-qopt]:not([disabled]),[data-g]')];if(opts[n-1]){e.preventDefault();opts[n-1].click();}return;}
+  if(e.key==='Enter'){const nx=$('[data-kn]')||$('[data-qnext]');if(nx){e.preventDefault();nx.click();}}
+});
 
 // ---------- router ----------
 const tabs=$('#tabs');
@@ -1141,7 +1187,7 @@ function openPlayer(alg,name,mode,fromSolved,opt={}){
   <div class="pv"><div id="pv3"></div><div id="pvT"></div></div><div class="toks" id="pvK"></div>
   ${pl.follow?`<div class="row" style="justify-content:center"><button id="plP" aria-label="Lùi 1 bước">◀ Lùi</button><button id="plF" class="pri big">Con làm xong ✓</button></div>`:''}<div class="row" style="justify-content:center;${pl.follow?'display:none':''}"><button id="plR" aria-label="Về đầu">⏮</button><button id="plP" aria-label="Lùi 1 bước">◀</button><button id="plA" class="pri">▶ Chạy</button><button id="plN" aria-label="Tiến 1 bước">▶</button>
   <select id="plS" aria-label="Tốc độ"><option value="0">Siêu chậm</option><option value="1">Chậm</option><option value="2">Vừa</option><option value="3">Nhanh</option></select></div>
-  <p class="nkbig" id="pvNk"></p><p class="tag" id="pvL" style="text-align:center;margin:8px auto 0"></p>`;
+  <p class="nkbig" id="pvNk"></p><p class="tag kbd-hint" style="text-align:center;margin:4px auto 0">Phím tắt: Space hoặc → = bước tiếp · ← = lùi · Esc = đóng</p><p class="tag" id="pvL" style="text-align:center;margin:8px auto 0"></p>`;
   speed=store.speed!=null&&SPEED[store.speed]!=null?store.speed:2;
   $('#plS').value=String(speed);$('#plS').onchange=e=>{speed=+e.target.value;store.speed=speed;save();};
   drawPlayer();sheet.classList.add('open');
