@@ -3,6 +3,8 @@
   "name": "rubik-cfop",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "rubik.tonka.vn", "custom_domain": true }],
+  "workers_dev": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

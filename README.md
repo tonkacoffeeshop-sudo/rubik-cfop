@@ -15,7 +15,7 @@ Cách dễ nhất – nối thẳng GitHub:
 2. Chọn repo này. Build command: để trống. Deploy command: `npx wrangler deploy`.
 3. Bấm **Deploy**. Mỗi lần có commit mới lên nhánh `main`, Cloudflare tự triển khai lại.
 
-Muốn dùng tên miền riêng (ví dụ `rubik.tonka.vn`): Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain**.
+Tên miền riêng `rubik.tonka.vn` được khai báo trong `wrangler.jsonc` (routes, custom_domain) và tự gắn khi deploy. Nếu deploy báo thiếu quyền: Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain** → `rubik.tonka.vn`.
 
 Chạy thử trên máy: `npx wrangler dev`.
 
