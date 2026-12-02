@@ -4,7 +4,8 @@ Web app học giải Rubik 3x3 theo CFOP cho cả nhà (Daddy & Ben): khoá họ
 
 - Chạy như app (PWA): cài lên màn hình chính, dùng được khi không có mạng sau lần mở đầu.
 - Toàn bộ app nằm trong `public/index.html` (không cần build).
-- Tiến độ lưu trong trình duyệt của từng máy (localStorage).
+- Tiến độ tự động lưu lên Cloudflare (Durable Object `DataStore`, tạo tự động khi deploy) và đồng bộ giữa các máy; vẫn có bản lưu trong trình duyệt để dùng khi mất mạng.
+- Ai có link đều xem/sửa được tiến độ – chỉ nên chia sẻ link trong gia đình.
 
 ## Triển khai lên Cloudflare Workers
 

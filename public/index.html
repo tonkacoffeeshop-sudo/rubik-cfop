@@ -282,7 +282,22 @@ for(const k in all.profiles)all.profiles[k]=Object.assign(blank('',false),all.pr
 for(const p of Object.values(all.profiles)){if(p.name==='Bố')p.name='Daddy';if(p.name==='Bé')p.name='Ben';}
 if(!all.profiles[all.active])all.active=Object.keys(all.profiles)[0];
 let store=all.profiles[all.active];
-const save=()=>{try{localStorage.setItem('rubik-cfop-v2',JSON.stringify(all));}catch(e){}};
+const localSave=()=>{try{localStorage.setItem('rubik-cfop-v2',JSON.stringify(all));}catch(e){}};
+const save=()=>{store.updatedAt=Date.now();localSave();schedulePush();};
+// ---- tự động lưu lên Cloudflare (chỉ khi app chạy trên tên miền của mình) ----
+const SYNC={on:false,t:0,last:0,err:false};
+function syncLabel(){const el=document.getElementById('syncSt');if(!el)return;
+  el.textContent=SYNC.on?(SYNC.err?'Chưa lưu được lên mạng – sẽ thử lại':'Tự động lưu lên mạng'+(SYNC.last?' · lần cuối '+new Date(SYNC.last).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')):'Đang lưu trên máy này';}
+function mergeRemote(v){if(!v||!v.profiles)return false;all.deleted=Object.assign({},v.deleted||{},all.deleted||{});let act=false,any=false;
+  for(const [k,p] of Object.entries(v.profiles)){if(all.deleted[k])continue;const l=all.profiles[k];if(!l||(p.updatedAt||0)>(l.updatedAt||0)){all.profiles[k]=Object.assign(blank('',false),p);any=true;if(k===all.active)act=true;}}
+  for(const k of Object.keys(all.deleted))if(all.profiles[k]&&Object.keys(all.profiles).length>1){delete all.profiles[k];any=true;if(k===all.active){all.active=Object.keys(all.profiles)[0];act=true;}}
+  store=all.profiles[all.active];if(any)localSave();return act||any&&!store;}
+async function syncPull(rerender){try{const r=await fetch('api/data',{cache:'no-store'});if(!r.ok||!(r.headers.get('content-type')||'').includes('json'))throw 0;const v=await r.json();
+  const first=!SYNC.on;SYNC.on=true;SYNC.err=false;const changed=mergeRemote(v);if(first&&!v)schedulePush(0);
+  if(changed||rerender&&first){applyKid();drawTabs();route();}syncLabel();}catch(e){if(SYNC.on){SYNC.err=true;syncLabel();}}}
+function schedulePush(ms=1500){if(!SYNC.on)return;clearTimeout(SYNC.t);SYNC.t=setTimeout(syncPush,ms);}
+async function syncPush(){try{const r=await fetch('api/data',{cache:'no-store'});if(r.ok){const v=await r.json();if(mergeRemote(v)){applyKid();drawTabs();route();}}
+  const {active,...rest}=all;const w=await fetch('api/data',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(rest)});if(!w.ok)throw 0;SYNC.err=false;SYNC.last=Date.now();}catch(e){SYNC.err=true;schedulePush(15000);}syncLabel();}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 const applyKid=()=>document.documentElement.classList.toggle('kid',!!store.kid);applyKid();
 // tên dễ hiểu cho từng động tác
@@ -536,15 +551,15 @@ function family(){
     const a5=(()=>{const z=p.times.slice(-5).map(x=>x.t);if(z.length<5)return null;z.sort((a,b)=>a-b);return (z[1]+z[2]+z[3])/3;})();
     return `<div class="fam ${k===all.active?'on':''}"><button data-who="${k}" class="${k===all.active?'got':''}">${esc(p.name)}</button>${p.kid?' <span class="tag">chế độ bé</span>':''}
     <div class="fs"><div><b>${done}</b>bài đã qua</div><div><b class="sy">${st}★</b>sao</div><div><b>${fmtT(t.length?Math.min(...t):null)}</b>nhanh nhất</div><div><b>${fmtT(a5)}</b>ao5</div></div></div>`;}).join('');
-  return `<h2>Cả nhà cùng học</h2><p class="mute">Mỗi người có tiến độ, sao và thời gian riêng. Bấm tên để chuyển người học.</p><div class="famg">${rows}</div>
+  return `<h2>Cả nhà cùng học</h2><p class="mute">Mỗi người có tiến độ, sao và thời gian riêng. Bấm tên để chuyển người học. <span class="tag" id="syncSt"></span></p><div class="famg">${rows}</div>
   <details class="note"><summary><b>Cài đặt người học</b></summary>
   <div class="row" style="margin-top:10px"><label class="row">Tên <input id="pName" value="${esc(store.name)}" maxlength="20" style="font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink);width:10em"></label>
   <label class="row"><input type="checkbox" id="pKid" ${store.kid?'checked':''}> Chế độ bé (chữ to, xoay siêu chậm, test ngắn, tính sao)</label></div>
-  <h3 style="margin-top:16px">Sao lưu tiến độ</h3><p class="tag">Tiến độ của cả nhà chỉ lưu trên trình duyệt này. Thỉnh thoảng hãy sao lưu, hoặc dùng mã này để chuyển sang máy khác.</p>
+  <h3 style="margin-top:16px">Sao lưu thủ công (không bắt buộc)</h3><p class="tag">Bản cài trên tên miền riêng tự động lưu lên mạng. Chỉ cần dùng mục này khi muốn giữ thêm một bản riêng.</p>
   <div class="row"><button id="bkMake">Tạo mã sao lưu</button><button id="bkFile">Tải tệp sao lưu</button><label class="btnlike">Mở tệp sao lưu<input type="file" id="bkIn" accept=".json,.txt" hidden></label></div>
   <div id="bkBox"></div>
   <div class="row" style="margin-top:10px"><button id="pAdd">+ Thêm người học</button>${Object.keys(all.profiles).length>1?`<button id="pDel">Xoá người này</button>`:''}</div></details>`;}
-function courseOverview(){return store.kid?kidHome():family()+courseList();}
+function courseOverview(){setTimeout(syncLabel,0);return store.kid?kidHome():family()+courseList();}
 function courseList(){
   const done=COURSE.filter((c,i)=>passed(i+1)).length;
   let h=`<h2 style="margin-top:28px">Khoá học của ${esc(store.name)} – ${COURSE.length} bài</h2><p class="mute">Mỗi bài: mục tiêu → nội dung → luyện tập → test cuối buổi (đạt ≥ 80% để mở bài tiếp). Tiến độ lưu trên trình duyệt này.</p>
@@ -606,7 +621,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.id==='bkFile'){const blob=new Blob([JSON.stringify(all)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rubik-sao-luu-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
     const bx=$('#bkBox');if(bx)bx.innerHTML='<p class="tag">Nếu không thấy tệp tải về, hãy dùng "Tạo mã sao lưu" và sao chép mã.</p>';return;}
   if(b.id==='pAdd'){const k='p'+Date.now();all.profiles[k]=blank('Người '+(Object.keys(all.profiles).length+1),false);switchTo(k);setTimeout(()=>{const i=$('#pName');if(i){i.closest('details').open=true;i.focus();i.select();}},50);}
-  if(b.id==='pDel'){if(b.dataset.c){delete all.profiles[all.active];switchTo(Object.keys(all.profiles)[0]);}else{b.dataset.c=1;b.textContent='Bấm lần nữa để xoá '+store.name;}}});
+  if(b.id==='pDel'){if(b.dataset.c){all.deleted=all.deleted||{};all.deleted[all.active]=Date.now();delete all.profiles[all.active];switchTo(Object.keys(all.profiles)[0]);schedulePush();}else{b.dataset.c=1;b.textContent='Bấm lần nữa để xoá '+store.name;}}});
 
 // ---------- Ben's path: micro-lessons, follow-along, drills, game, badges, streak ----------
 const today=()=>new Date().toLocaleDateString('en-CA');
@@ -917,7 +932,7 @@ function kidFaces(){return store.kid&&!lpassed('cf',1)?'RLUF':'RLUDFB';}
 // ---------- router ----------
 const tabs=$('#tabs');
 const drawTabs=()=>{tabs.innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('')+`<label class="who"><span class="tag">Người học</span><select id="who" aria-label="Người học">${Object.entries(all.profiles).map(([k,p])=>`<option value="${k}" ${k===all.active?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;};drawTabs();
-function switchTo(k){all.active=k;store=all.profiles[k];save();applyKid();drawTabs();route();}
+function switchTo(k){all.active=k;store=all.profiles[k];localSave();applyKid();drawTabs();route();}
 let cur='';
 function route(){const h=location.hash.slice(1);const lm=h.match(/^bai-(\d+)$/),km=h.match(/^(be|cf)-(\d+)$/);const kok=km&&PATHS[km[1]].list[km[2]-1];const k=(lm&&COURSE[lm[1]-1])||kok||h==='on-tap'?'khoa-hoc':VIEWS[h]?h:'khoa-hoc';cur=lm||kok||h==='on-tap'?h:k;
   for(const a of tabs.querySelectorAll('a'))a.classList.toggle('on',a.dataset.k===k);
@@ -1075,6 +1090,7 @@ function initPractice(){
      if(t<1)requestAnimationFrame(f);else{turn(hs,m.base,((q%4)+4)%4);hi++;still();setTimeout(loop,hi%demo.length?150:1500);}};requestAnimationFrame(f);};
   setTimeout(loop,800);}}
 route();
+syncPull(true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncPull();});
 }
 
 </script>
